@@ -42,7 +42,7 @@ Resuming a DSH session preserves its recorded reasoning effort (or its live sele
 
 
 - **Pixel whale pet** — three startup intros, click to wake; freezes after the first task.
-- **Launchpad and first-run guide** — every ordinary launch lands on a landing page with a **real input box** (big text + whale + quick actions, dropping whole blocks on short/narrow terminals; whale-girl images use a compact native-canvas footprint instead of leaving a large gap before the title; on by default — /settings `launchpad` off boots straight into chat); command completion matches chat: `Tab` fills the input, `Enter` runs the command and clears it. The first run walks a four-step wizard (accounts & models / language+theme / model+workspace / shortcuts), re-runnable with `/setup`; its first step signs in to a subscription and catches the models it brings in (none → no question, one → that one, several → you choose), or adds an API key through the `/provider` wizard, which asks which of the enabled models to switch to or keeps the current one.
+- **Launchpad and first-run guide** — every ordinary launch lands on a landing page with a **real input box** (big text + whale + quick actions, plus the current IDE selection as a badge on the blank row under the param row — it fills that row instead of adding one, so nothing below it moves; dropping whole blocks on short/narrow terminals; whale-girl images use a compact native-canvas footprint instead of leaving a large gap before the title; on by default — /settings `launchpad` off boots straight into chat); command completion matches chat: `Tab` fills the input, `Enter` runs the command and clears it. The first run walks a four-step wizard (accounts & models / language+theme / model+workspace / shortcuts), re-runnable with `/setup`; its first step signs in to a subscription and catches the models it brings in (none → no question, one → that one, several → you choose), or adds an API key through the `/provider` wizard, which asks which of the enabled models to switch to or keeps the current one.
 - **Terminal-native UI** — streaming Markdown, tool cards, `/` and `@` completion, `#L12-14` ranges, history search, zh/en UI.
 - **Notifications** — one switch covers four system notifications: task completion, a tool approval waiting for your decision, a question waiting for your answer, and a plan review waiting for your decision. Completion on DSH, Claude and Codex fires once live work settles, with no queued follow-up or active goal; its title is “dsh-TUI · Task complete” and the body previews the latest reply as one plain-text line (up to 200 characters). Approvals are titled “dsh-TUI · Approval needed” (session name, tool name, reason — never the command); questions “dsh-TUI · Waiting for your answer” (the first question's header and question); plan reviews “dsh-TUI · Plan review” (the question header and question, never the plan). `/settings` → Conversation: `taskNotifications` = `unfocused` (default), `always` or `off`; `notificationMethod` = `auto` (default), `osc9`, `bel` or `windows`. `auto` follows your terminal — OSC 777 on Ghostty/WezTerm, OSC 99 on Kitty, a title prefix on iTerm2/Warp, a bell elsewhere — and resolves to the native system toast on local Windows. On local Windows, an enabled, active external DSH notification plugin makes dsh-TUI yield completions, approvals and questions; a plan review is always sent by dsh-TUI itself. `off` silences all four; only the current session's approvals notify (background sessions and subagents stay quiet); replay, cancellation and failures do not notify. Delivery details, terminal requirements (tmux and the like) and jump-back (`jumpBack`): see the [User guide](docs/user-guide.en.md#53-the-settings-editor) and [terminal requirements](docs/user-guide.en.md#54-terminal-requirements).
 - **Native cursor** — focused text inputs inherit your terminal's cursor shape, color, blinking, and enabled animation or trail effects in both inline and fullscreen modes. The `/model` picker shows the same cursor during movement between provider tabs, model rows, and effort levels, then hides it after **0.5 seconds at rest**; clipped regions fall back to the model row. The session manager also moves this cursor between the workspace rail, session rows, and search box; typing claims the search caret, and navigation returns it to the focused row. Configure animation and trail effects in your terminal.
@@ -51,13 +51,13 @@ Resuming a DSH session preserves its recorded reasoning effort (or its live sele
 - **LaTeX math** — `$…$` and `$$…$$` formulas as Unicode text, fractions and limits stacked in display blocks; `mathRendering: image` typesets block and one-row inline formulas as terminal images on graphics terminals.
 - **Timeline rail** — every turn clickable; timeline / scrollbar / hidden gutter.
 - **Side panel** — `Ctrl+B` splits the chat with a panel column once the terminal is wide enough; drag the divider to resize it. All nine built-in panels are enabled by default, and so are plugin panels registered later (`sidePanel.panels: '*'`; untick a row in `/settings` to switch to an explicit list). The header shows each inactive panel's symbol; hover to see its name. Narrow terminals and inline mode keep full-screen panels. In the `todo` panel a long goal wraps to the panel width with its phase on a separate row; when the content exceeds the viewport, focus the panel and scroll with `↑`/`↓` or the wheel (every todo is reachable too) (the compact goal row above the chat input stays a single truncated line with a hover tooltip). Bare `/plugin` opens the `plugins` side panel when split is available and the host provides the plugin service (click or `Enter` to expand details, `m` or right-click to enable/disable/remove); a host without that service shows a centered explanation there, and `d` prints the full report. `/plugin diagnostics` always prints the full report.
-- **Live state** — activity animation, context bar, TPS, cache hit rate, effort, tokens, session cost estimate (main + subagents), Git and session metadata. Title, trajectory-strip and session-state animations update independently of the transcript and pause when idle or unfocused.
+- **Live state** — activity animation, context bar, TPS, cache hit rate (this request / session, configurable), effort, tokens, session cost estimate (main + subagents), Git and session metadata. Title, trajectory-strip and session-state animations update independently of the transcript and pause when idle or unfocused.
   Context-bar fill follows backend occupancy; colors estimate content composition. Compaction clears obsolete estimates, and missing composition displays a single used block with a measured used count in both hover details.
-- **One session manager** — `/resume` `/home` `/agentview` `/bg` `⌸`.
+- **One session manager** — `/resume` `/home` `/agentview` `/bg` `⌸`. A row reads completed only once the session's own turn and every direct child have settled; a child still running or waiting on your answer keeps the parent in progress.
 - Live Compact partial checkpoints appear as folded summaries in chat and summary entries in `/tree`; they do not reset the whole context composition. Occupancy follows the host token meter. Folded previews use the durable summary with the same compactionId; expansion retains the complete text, which is also the fallback when the summary event is missing.
 - **Session workflow** — `/new` `/compact` `/export` `/btw`, model hot-switch, fork, rewind, vim, fullscreen draft editor.
   `/btw` uses an overlay when its sidebar cannot render. Main-task questionnaires and the fullscreen draft editor take priority while preserving the side question and draft.
-- **IDE selection channel** — a VS Code selection lands in the prompt.
+- **IDE selection channel** — a VS Code selection lands in the prompt, and the launchpad shows the same badge under the param row so the selection is confirmed before the first message is sent.
 - **DSH integrations** — presets, skills, MCP, goals, todos, subagents, questionnaires.
 - **Account sign-in** — the standard profile offers pi-ai OAuth for ChatGPT/Codex, Claude, and Grok (plus OpenAI direct and Meta Muse when available), and Host-owned DeepSeek browser sign-in as `deepseek-account` on DSH 0.2.0-rc.1+. Use `/provider` or `/auth` without another plugin.
   A profile-only update from a global TUI patch that already mounts `dsh-tui-auth` can still start the official loopback callback listener on demand; fixed-port SSH forwarding still requires the global package to be aligned.
@@ -70,6 +70,8 @@ Plugin side panels stay enabled when unrelated settings change. Editing the enab
 
 
 Workspace side-panel counts match the session manager: the current conversation counts; empty logs, subagents, fork ancestors and archived sessions do not. Registered workspaces with no visible conversations remain at zero. Loading and read errors are shown separately; press `r` to refresh.
+
+With the DSH JSONL store, a fork or rewind with no conversation history enters the workspace list when its first events are saved. A branch with conversation history appears immediately.
 
 When a DSH 0.2.1+ Agent moves its session to another directory (the `working_directory` tool or a Git worktree), the status line, Git branch, `@` completion, `!` commands, clicked paths, skill commands and loaded context follow it, including after `/resume`. The session stays registered under the project it started in. Relative paths in cards rendered before a move resolve against the session's current directory when clicked; absolute paths keep their target.
 
@@ -121,6 +123,8 @@ daily** (TypeScript).
 
 Download `dsh-tui-setup-win-x64.exe` from [Releases](https://github.com/ccch1mneyyy/dsh-TUI/releases) and run it. Per-user, no administrator, fully offline, and no preinstalled Node or DSH.
 
+If that release does not include an EXE yet, download `dsh-tui-setup.zip`, **extract all files**, and double-click `install.bat` (internet required). It checks Node and pnpm and verifies the launcher. API-key input is hidden and takes effect immediately; leave it blank to configure an account through `/provider` or `/login` inside the TUI. Press Enter when installation finishes to launch, then use `启动 dsh-tui.bat` for later launches. Keep the window open after an error and run `dsh-tui.cmd doctor` in PowerShell for environment diagnostics. See [Windows first use](docs/getting-started.en.md#windows-first-use).
+
 ### Command-line installation
 
 Prerequisites: [Node.js](https://nodejs.org/en) and
@@ -171,6 +175,7 @@ dst
 
 Manual alternative: `dsh plugin --profile dsh-tui add @deepseek-harness-tui/dsh-tui`.
 The repo's `sh install.sh` runs that step and checks the required commands.
+First-run bootstrap and `install.sh` require a readable pnpm version of 10 or newer; `dsh-tui doctor` flags old or unreadable versions with an upgrade command. An installed profile can launch without pnpm.
 Afterwards `dsh-tui` and `dsh --profile dsh-tui` are equivalent.
 
 > **New-user note**: pnpm ≥11 blocks dependencies with install scripts by
@@ -252,7 +257,10 @@ Full guide: [Session migration](docs/migrate.en.md).
 
 - More agents (pi, opencode, …) extend the adapter registry as adapters land; grok-build reads `GROK_HOME` when set.
 
-**VS Code**: use the integrated terminal or the `dsh-tui-vscode` extension. See [VS Code guide](docs/vscode.en.md). **Herdr**: run `dsh-tui` in a [Herdr](https://herdr.dev) pane; `idle` / `working` / `blocked` are reported through its local integration API. **Any terminal**: dsh-tui reports `idle` / `working` / `blocked` / `done` / `error` over the pty with [OSC 7501 (Program Status Protocol)](https://www.superlogical.com/rex/docs/build/program-status), so terminals and agentic inboxes that implement it can show what the session is doing; terminals that do not implement it ignore the sequence. Set `DSH_TUI_PROGRAM_STATUS=0` to turn it off.
+**VS Code**: use the integrated terminal or the `dsh-tui-vscode` extension. See [VS Code guide](docs/vscode.en.md). **Herdr**: run `dsh-tui` in a [Herdr](https://herdr.dev) pane; `idle` / `working` / `blocked` are reported through its local integration API. Herdr panes negotiate extended keys for macOS Cmd shortcuts; the outer terminal must pass those chords through. **Any terminal**: dsh-tui reports `idle` / `working` / `blocked` / `done` / `error` over the pty with [OSC 7501 (Program Status Protocol)](https://www.superlogical.com/rex/docs/build/program-status), so terminals and agentic inboxes that implement it can show what the session is doing; terminals that do not implement it ignore the sequence. Set `DSH_TUI_PROGRAM_STATUS=0` to turn it off.
+
+IDE selection discovery makes up to five attempts with background retries; a later drop after connection stays disconnected until the session or working directory changes.
+  Automatic discovery stops with recovery instructions when distinct windows match the directory equally; launch from the intended window's extension to select it explicitly.
 
 Bare `--resume` (`-c`, `--continue`) reopens the last session of the backend this
 launch selected. Startup recovery only ever targets that backend: a backend with no
@@ -431,12 +439,14 @@ the dashboard alone does not acknowledge every child. Task status stays failed.
 ## Keybindings & Mouse
 
 `Enter` send · `Tab` complete · `Ctrl+Enter` interrupt and send · `Alt+Up` recall the last message · `Esc` closes local layers before interrupting a running turn, double-`Esc` rewinds on empty idle input · `Ctrl+B` side panel · `Ctrl+O` details · `Ctrl+R` history (`↑`/`↓` and `Ctrl+R` are scoped to the current project) · `Ctrl+V` paste · `Ctrl+Shift+E` fullscreen draft editor · `?` shortcuts · `←` open the session manager (DSH backgrounds the current session first).
-In both the launchpad and chat, `Ctrl+U` deletes from the caret to the current line start, preserving text to the right and whole image chips. It edits only the focused input.
+In both the launchpad and chat, `Ctrl+U` deletes from the caret to the current line start, preserving text to the right and whole image chips. On the launchpad, Backspace, Delete, Ctrl+W, Alt/Option+Backspace, and Ctrl+U return focus to the input before editing.
 
 In the launchpad input, `Shift+Enter` (or `Option+Enter`) opens chat and inserts a newline at the caret, keeping the draft and staged images unsent. Continue typing there, then press `Enter` to send.
 
 
 In both the launchpad and chat, `Alt/Option+←/→` moves by whitespace-delimited words and `Alt/Option+Backspace` deletes the previous word, like `Ctrl+W`. On macOS, configure your terminal to send Option as Meta.
+
+While editing a `/btw` draft, `Ctrl+U/K/W/A/E`, `Alt+Backspace`, and `Alt+B/F` or `Alt+Left/Right` edit that draft; `Cmd+Backspace` deletes to its start. The main draft is preserved, and `Ctrl+C/D/L` and `Ctrl+Shift+E` keep their global actions. Custom shortcut bindings take priority over the `Alt+B/F` word-jump aliases.
 
 Use `Alt+Up` / `Alt+Down` to page through question text and details, or approval previews on very short terminals, without moving the choice focus; these keys are remappable in `/settings` → `Shortcuts`. Fullscreen also supports the wheel over the preview. Complete OAuth links remain readable when browser and clipboard helpers are unavailable. Fixed-action permission questions offer only the caller's choices; ordinary questionnaires still accept free text.
 
@@ -447,6 +457,8 @@ The goal bar stays on one summary line: hovering truncated goal text in fullscre
 While the model is working: `Enter` steers, `Tab` queues a follow-up, `Ctrl+Enter` interrupts and sends. Input that names a command is still a command — with or without arguments — so `/model` or `/new` reach their own gate (and the `/` overlay sinks the commands that affect the running conversation) instead of silently becoming an interruption; only text that is not a command — and a direct skill gesture such as `/skill-name …` — steers.
 
 When DSH ends a turn because its session was disposed, the transcript shows “Session stopped”; user interruption keeps its existing prompt for what to do next. This describes the reported stop reason and does not recover a stuck session or its queued inputs.
+
+If a cancellation is waiting and its terminal notification is lost, the TUI reconciles the current backend session's status. Once that session reports idle or disposed, busy and cancellation indicators clear; a running or requires-action session remains active. Pending text is held for recovery on disposal, with resending left to the user.
 
 Windows Neovim/Vim terminals identified by `NVIM` or `VIM_TERMINAL` retain VT input instead of enabling ConPTY mode 9001. For another incompatible embedded host, set `DSH_TUI_DISABLE_WIN32_INPUT_MODE=1` before launch (PowerShell: `$env:DSH_TUI_DISABLE_WIN32_INPUT_MODE="1"`). The same gate applies at startup and after resume. Native Windows Terminal, conhost and VS Code keep their existing mode unless disabled; the opt-out can remove modified-Enter reporting.
 
@@ -500,9 +512,13 @@ If resume reports that another DSH process owns the writer, release the session 
 
 Full reference: [Interaction and commands](docs/interaction.en.md).
 
+In the `/trace` scene, expand a row with `Enter` and page its details with `j`/`k` or the wheel. Paging stops at the content boundary, so reversing direction responds immediately; resizing or shorter content keeps the detail page in range.
+
 ## Built-in Commands
 
 `/resume` · `/home` · `/agentview` · `/bg` · `⌸` open the same session manager: workspace rail, live state, filter, ★ pins. Also `/model` `/new` `/compact` `/export` `/btw` `/tree` `/fork` `/rewind` `/settings` `/setup` `/status` `/cost` `/jobs` `/skills` `/mcp` `/provider` `/auth` `/login` `/update`.
+
+While a DSH session resume is in progress, another resume request on the same Channel is cancelled without opening a second session handle. You can retry after the first request finishes or fails.
 
 On DSH, `/fork` keeps the current session open and creates a resumable copy; a copy with history records its parent and appears in the same session family.
 
@@ -514,6 +530,8 @@ Short terminals keep the focused model and select/cancel actions visible, hiding
 Shortcuts sit below the title and effort levels have their own section; DSH, Claude, and Codex use the terminal background while covering the text underneath.
 
 In `/provider`'s model list, focus a model and press `Tab` to edit its context window, max output tokens, reasoning efforts, and image input capability.
+
+“No levels” means the current route returned no reasoning effort levels; it does not establish that the model cannot reason. For a custom DSH provider, check the model's `reasoningEfforts` in `/provider` or the provider configuration: declare its supported levels, or use `false` for a model that does not support reasoning. Omitting the field only inherits a built-in catalog entry when one exists; TUI does not invent levels for an empty response.
 
 The session manager focuses the most recently used session in the current workspace; if there is no history, it focuses the new-session card. Moving between the workspace rail and session list preserves the selected session, including when the mouse enters the list. Switching to another workspace selects its latest session; switching back also starts from its latest session instead of restoring an earlier selection. Press `←` to move to the workspace rail. DST preloads the session list in the background after startup and updates the cache on success. The manager paints the last successful list immediately. Opening `/resume` while that read is pending shares the request and receives results that have already arrived. This first-paint snapshot survives restarts on DSH, Claude and Codex and is isolated by backend and storage directory. With or without a snapshot, all three backends prioritize the current workspace before filling in other workspaces. Fresh sessions and titles merge into the list immediately; cached rows from other workspaces remain until the full read finishes. Background updates preserve a session the user has selected manually. Claude and Codex first request up to 32 recent sessions within their native cwd scope: Claude's SDK includes Git worktrees in the same repository, while Codex matches the session cwd exactly. Codex listings reuse the running connection and read the first 32 regular results alongside the state DB shortcut, then fill in later pages. The browser groups sessions by their own cwd. DSH resolves the current workspace's metadata first and publishes it before reading other workspaces' logs, even when it has fewer than 32 sessions. Titles that require a deeper DSH log scan appear first with a fallback name and update in place when recovery finishes.
 The session manager shows the selected workspace's absolute path once, beneath the source tabs (wrapping when needed; hover reveals exceptionally long paths). Session rows show their title and essential status/time instead of repeating the directory; DSH size and model remain in the title tooltip.
@@ -535,15 +553,19 @@ PID reuse across platforms.
 
 **Background sessions**: On the DSH backend, `/bg` or `←` on an empty prompt backgrounds the current session and opens the session manager; `Esc` returns to it. Background sessions run in this process and stop when the TUI exits. Logs survive. On Claude/Codex, those entries open the session manager without backgrounding the session.
 
+**JetBrains terminals**: Inline updates preserve shell output above the TUI. After `Ctrl+L`, `/new`, or returning from an external editor, short content is redrawn near the bottom of the visible terminal.
+
 Full commands: [Interaction and commands](docs/interaction.en.md).
 
 ## Configuration & Extensions
 
-Agent presets, themes, MCP servers, environment variables: [Configuration](docs/configuration.en.md) · [Themes](docs/themes.en.md).
+Agent presets, themes, MCP servers, environment variables: [Configuration](docs/configuration.en.md) · [Themes](docs/themes.en.md). A TUI-only profile can set the subagent model allowlist on the existing `dsh-tui-subagent-model-selection-settings` row.
 
 With the DeepSeek brand, Companion skins `deepy` and `whaleGirl` replace the maid portrait; choose `whale` and enable Maid portrait to use it. Claude uses its own artwork; Codex uses its own raster portrait or the maid character-art fallback. Both brands ignore these settings for splash artwork. See [Configuration](docs/configuration.en.md).
 
 DSH profiles inherit official reporting defaults: DeepSeek API requests carry plugin package identities and incremental Session logs to the configured `baseURL`, including third-party gateways, while OpenTelemetry uploads a Session-log prefix only after explicit feedback. User overrides remain supported; see [reporting settings](docs/configuration.en.md#official-request-metadata-and-feedback-reporting).
+
+**Language** — launcher help and diagnostics honor `DSH_TUI_LANG`, the saved `/lang` preference, then the OS locale; built-in companion names and send-to-chat labels follow the UI language.
 
 ## How It Works
 
@@ -558,11 +580,15 @@ Runtime path, module boundaries, performance notes and persistence locations: [A
 
 ## Known Limitations
 
+- Over SSH or in VS Code Remote, clicking a file path in a reply may not open it in your editor. See [Remote file links](guide/dsh-tui-guide/interaction.en.md#remote-file-links).
+
 - Fuzzy `@` completion refreshes on the next query after its 2-second cache expires; a menu left idle does not poll for changes. Path-shaped queries such as `@src/` read that directory directly. The existing 100-file/100-directory scan budgets still apply.
 
 - Injected plugin context has no standalone display; it counts into the context segments.
 - `/model` changes the next request’s route in the same session; history and session ID are preserved. The last used route is recorded when the next request starts. On DSH 0.2.2, API/plugin selections also update the next-model readout; late events from a previously fixed step do not overwrite the selected model's capacity metadata. DSH versions before `0.1.2-alpha.3` refuse switching and prompt an upgrade because their subagents inherit the original route.
 - `Ctrl+V` needs platform clipboard tools; unsupported bitmap formats are rejected.
+- On macOS, file/PNG/TIFF paste uses one JXA `NSPasteboard` helper; ordinary text still falls back to `pbpaste`. PNG takes priority over TIFF. This does not change image staging or normalization limits.
+- Raw OSC 8 links in rendered text use the same scheme policy as generated links: `http`, `https`, `dsh-file`, `file`, and `mailto` remain supported; other schemes render as plain labels. Existing ANSI colors remain supported. Allowed schemes do not establish that a target or its label is trustworthy.
 - Windows Terminal/ConPTY sixel frames check the last transmitted raster’s cursor position before parking, using measured cell geometry and encoded band controls. Detected drift uses the same physical clear and redraw as `Ctrl+L`. Probes allow one pending reply (500 ms), skip resize/handoff, and pause for 60 seconds after an unanswered query or three repairs within 10 seconds. Set `DSH_TUI_SIXEL_CURSOR_HEAL=0` to disable; `DSH_TUI_DEBUG` records probe/recovery decisions. This bounded mitigation cannot detect every kind of pixel corruption or repair ConPTY itself.
 
 - Shutdown drains only the actual renderer-owned input after terminal cleanup and a 150-ms settle window. Embedders retaining only `unmount` keep that input lease; wrappers replacing the method must pass the renderer’s `shutdownInput` lease to `finishExit`. Custom input drains its own buffered bytes; a device-specific kernel drain can be supplied as the bounded synchronous `render({ drainStdin })` callback. Revoked/replaced owners and non-TTY input are not drained. The window does not guarantee arbitrary SSH latency.

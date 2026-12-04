@@ -39,7 +39,7 @@
 
 
 - **像素鲸鱼娘** — 开屏三选一动画，点击唤醒；开始第一个任务后定格。
-- **落地页与首次引导** — 每次普通启动先落在带**真输入框**的落地页（大字 + 鲸鱼 + 快捷入口，窄/矮终端自动整块降级；鲸娘图像按原生画布紧凑占位，避免图片与大字之间留出大块空白；默认开启，/settings 的 `launchpad` 关闭后直接进聊天页）；命令补全与聊天页一致：`Tab` 填入输入框，`Enter` 执行并清空。首次运行走四步向导（账号与模型接入 / 语言主题 / 模型工作区 / 快捷键），`/setup` 随时重跑；第一步可以直接登录订阅账号并接住新出现的模型（没有就不问、只有一个直接设为默认、多个才问），或经 `/provider` 向导写入 API key（由向导问切到启用的哪个模型，或保持当前模型）。
+- **落地页与首次引导** — 每次普通启动先落在带**真输入框**的落地页（大字 + 鲸鱼 + 快捷入口，外加当前 IDE 选区徽标——它填在参数行下方那行留白里、不新增行，所以下面的内容不会移动；窄/矮终端自动整块降级；鲸娘图像按原生画布紧凑占位，避免图片与大字之间留出大块空白；默认开启，/settings 的 `launchpad` 关闭后直接进聊天页）；命令补全与聊天页一致：`Tab` 填入输入框，`Enter` 执行并清空。首次运行走四步向导（账号与模型接入 / 语言主题 / 模型工作区 / 快捷键），`/setup` 随时重跑；第一步可以直接登录订阅账号并接住新出现的模型（没有就不问、只有一个直接设为默认、多个才问），或经 `/provider` 向导写入 API key（由向导问切到启用的哪个模型，或保持当前模型）。
 - **终端原生界面** — 流式 Markdown、工具卡、`/` 与 `@` 补全、`#L12-14` 行区间、历史搜索、中英界面。
 - **原生光标** — 聚焦的文本输入框继承终端的光标形状、颜色、闪烁及已启用的动画或拖尾效果，inline 与 fullscreen 均支持。`/model` 选择器在提供商标签、模型行和推理档位之间移动时显示同样的光标，停稳 **0.5 秒后隐藏**；区域被裁剪时回落到模型行。会话管理界面也会在工作区栏、会话行与搜索框之间移动原生光标；输入时移到搜索框，导航时回到聚焦行。动画与拖尾效果在终端设置中配置。
 - **图片** — Kitty/Sixel 缩略图，居中大图可缩放平移，粘贴前按限额适配，无图形时文字回退。Kitty 图片按预留格子的物理像素缩放，适配 HiDPI 终端。
@@ -48,13 +48,13 @@
 - **LaTeX 公式** — `$…$` 与 `$$…$$` 公式转成 Unicode 文本，块级公式里的分数与上下限竖排；`mathRendering: image` 时在支持图形的终端里把块级公式与能压成一行的行内公式排成终端图片。
 - **时间轴** — 全部回合可点；右栏时间线 / 滚动条 / 隐藏。
 - **侧栏面板** — `Ctrl+B` 在聊天右侧展开面板列，拖拽分隔线即可调宽，默认启用全部 9 个内置面板，之后注册的插件面板也默认启用（`sidePanel.panels: '*'`；在 `/settings` 取消勾选会改成显式列表）；顶部以各面板符号显示未选中的页面，悬停显示名称。终端够宽才分栏，窄屏与 inline 模式保持整屏面板。`todo` 面板里长目标按面板宽度完整换行、状态单独一行；内容超出视口时，聚焦面板后用 `↑`/`↓` 或滚轮逐行滚动（全部待办也随滚动展开）（聊天页底部的紧凑目标行仍是单行省略 + 悬停全文）。无参 `/plugin` 在可分栏且宿主提供插件服务时打开并聚焦 `plugins` 侧栏面板（点击或 `Enter` 展开详情，`m` 或右键打开菜单启用/禁用/卸载）；宿主没有插件服务时面板显示居中说明，按 `d` 打印完整诊断。`/plugin diagnostics` 始终打印完整诊断。
-- **实时状态** — 工作动画、上下文条、TPS、缓存命中率、推理强度、token、本会话费用估算（主会话 + 子代理）、Git 与会话信息。标题、轨迹条和会话状态动画独立于正文更新，在空闲或失焦时暂停。
+- **实时状态** — 工作动画、上下文条、TPS、缓存命中率（本次 / 累计，可配置）、推理强度、token、本会话费用估算（主会话 + 子代理）、Git 与会话信息。标题、轨迹条和会话状态动画独立于正文更新，在空闲或失焦时暂停。
   上下文条的填充长度跟随后端占用量，颜色按内容构成估算；压缩后清理过期估算，缺少分类时显示单块已用区域，条和 ctx 字段的悬停明细都报实测已用量。
-- **唯一的会话管理界面** — `/resume` `/home` `/agentview` `/bg` `⌸`。
+- **唯一的会话管理界面** — `/resume` `/home` `/agentview` `/bg` `⌸`。只有本会话这一轮与它的直接子任务都收尾后，行才显示已完成；子任务仍在跑或在等你回答/审批时，父行继续显示进行中。
 - Live Compact 局部检查点在聊天中显示为折叠摘要，在 `/tree` 中显示为摘要条目，不重置整个上下文组成；占用以宿主 token meter 为准。折叠预览使用同一 compactionId 的持久化摘要，展开保留完整正文；缺少摘要事件时回退到原正文。
 - **会话工作流** — `/new` `/compact` `/export` `/btw`、模型热切换、fork、回溯、vim、全屏草稿编辑器。
   `/btw` 在侧栏无法显示时回退到浮层；主任务问卷与全屏草稿编辑器优先接管，侧问与草稿保持原样。
-- **IDE 选区通道** — VS Code 里选中的代码进 prompt。
+- **IDE 选区通道** — VS Code 里选中的代码进 prompt，启动页也会在参数行下方显示同一个徽标，第一句话发出前就能确认选区。
 - **DSH 集成** — presets、技能、MCP、目标、待办、子代理、问卷。
 - **账号登录** — 标准 profile 提供 pi-ai 的 ChatGPT/Codex、Claude、Grok OAuth（可用时还有 OpenAI 直连与 Meta Muse）；DSH 0.2.0-rc.1+ 还通过宿主服务提供 DeepSeek 浏览器登录，路由为 `deepseek-account`。通过 `/provider` 或 `/auth` 使用，无需另装插件。
   仅更新 profile 而留下已挂载 `dsh-tui-auth` 的旧全局 TUI 补丁时，本地登录也会按需启动官方 loopback 回调监听器；SSH 固定端口转发仍需对齐全局安装包。
@@ -67,6 +67,8 @@
 
 
 工作区侧栏与会话管理器按同一规则计数：包含当前会话，排除空日志、子代理、当前分支祖先及归档会话。已登记但无可见会话的工作区保留为零；加载与读取失败单独显示，按 `r` 刷新。
+
+使用 DSH 的 JSONL 存储时，分叉或回溯得到的空对话会在首次写入会话日志后登记到工作区。已有对话历史的分支会立即登记。
 
 DSH 0.2.1 起，Agent 把会话切到别的目录（`working_directory` 工具或 Git worktree）后，状态栏、Git 分支、`@` 补全、`!` 命令、点击的路径、技能命令与已加载上下文都会跟随，`/resume` 后也一样；会话仍登记在启动时的项目下。移动前已渲染的卡片里的相对路径，在移动后点击时按会话当前目录解析；绝对路径不受影响。
 
@@ -114,6 +116,8 @@ DSH 0.2.1 起，Agent 把会话切到别的目录（`working_directory` 工具�
 
 从 [Releases](https://github.com/ccch1mneyyy/dsh-TUI/releases) 下载 `dsh-tui-setup-win-x64.exe` 双击运行。免管理员、全离线，也无需预先装 Node 或 DSH。
 
+若所选 Release 尚未附带 EXE，可下载 `dsh-tui-setup.zip`，**先全部解压**，再双击 `install.bat`（需要联网）。脚本会检查 Node 与 pnpm、验证启动命令；API Key 隐藏输入并立即生效，也可留空，进入界面后用 `/provider` 或 `/login` 配置。完成后按 Enter 直接启动，以后双击 `启动 dsh-tui.bat` 即可。出现错误时保留窗口，在 PowerShell 运行 `dsh-tui.cmd doctor` 查看环境诊断。完整步骤见[Windows 首次使用](docs/getting-started.md#windows-首次使用)。
+
 ### 命令行安装
 
 前置条件：安装 [Node.js](https://nodejs.org/zh-cn) 与 [deepseek-harness](https://github.com/deepseek-ai/deepseek-harness)。`deepseek-official` API key 路由需要 `DEEPSEEK_API_KEY`；DSH 0.2.0-rc.1+ 的标准 profile 也可用 `/auth login deepseek-account` 登录，再通过 `/model` 选择独立的账号路由。其他支持的账号可在启动后通过 `/provider` 或 `/auth` 登录。
@@ -152,6 +156,7 @@ dst
 ```
 
 手动安装：跑仓库根目录的 `install.sh`，或 `dsh plugin --profile dsh-tui add @deepseek-harness-tui/dsh-tui`。之后 `dsh-tui` 与 `dsh --profile dsh-tui` 等价。
+首次自举与 `install.sh` 要求可识别的 pnpm 10 或更高版本；`dsh-tui doctor` 会标记过旧或无法识别的版本并给出升级命令。已安装 profile 的启动不依赖 pnpm。
 
 > **新用户提示**：pnpm ≥11 默认拦截带安装脚本的依赖，报 `ERR_PNPM_IGNORED_BUILDS`。更新时还会忽略异平台原生包（`@img/sharp-*` 与 Claude SDK 的 `@anthropic-ai/claude-agent-sdk-*`），只取本机平台的二进制。`/update` 与 `dsh-tui update` 都会自动写好这两份配置，无需手工处理。更新**从不**顺手安装 Claude SDK：只有你在内核选择器里选中该后端时才会装，且只装当前平台对应的版本。细节见[安装与快速开始](docs/getting-started.md#pnpm-安装脚本拦截与异平台原生包)。
 
@@ -208,7 +213,10 @@ CLI 形态：任意终端运行 `dsh-tui migrate ...`，与 TUI 内执行同一�
 
 - pi / opencode 等其他代理经 adapter 注册表逐步扩展；grok-build 支持读 `GROK_HOME` 环境变量
 
-**VS Code**：用集成终端，或用 `dsh-tui-vscode` 扩展。见 [VS Code 使用指南](docs/vscode.md)。**Herdr**：在 [Herdr](https://herdr.dev) 窗格运行 `dsh-tui`，经其本地集成 API 报告 `idle` / `working` / `blocked`。**任意终端**：dsh-tui 经 pty 用 [OSC 7501（Program Status Protocol）](https://www.superlogical.com/rex/docs/build/program-status) 报告 `idle` / `working` / `blocked` / `done` / `error`，实现了该协议的终端与 agent 收件箱可据此显示会话在做什么；未实现的终端会忽略该序列。设 `DSH_TUI_PROGRAM_STATUS=0` 可关闭。
+**VS Code**：用集成终端，或用 `dsh-tui-vscode` 扩展。见 [VS Code 使用指南](docs/vscode.md)。**Herdr**：在 [Herdr](https://herdr.dev) 窗格运行 `dsh-tui`，经其本地集成 API 报告 `idle` / `working` / `blocked`。Herdr 窗格会协商扩展键盘模式，macOS 的 ⌘ 组合键仍需外层终端放行。**任意终端**：dsh-tui 经 pty 用 [OSC 7501（Program Status Protocol）](https://www.superlogical.com/rex/docs/build/program-status) 报告 `idle` / `working` / `blocked` / `done` / `error`，实现了该协议的终端与 agent 收件箱可据此显示会话在做什么；未实现的终端会忽略该序列。设 `DSH_TUI_PROGRAM_STATUS=0` 可关闭。
+
+IDE 选区通道首次发现最多尝试 5 次，重试在后台进行；连上后再掉线不会自动重连，切换会话或工作目录时才重新发现。
+  多个窗口同样匹配当前目录时，自动发现会停止并提示恢复方法；从目标窗口的扩展启动会话可明确指定连接来源。
 
 裸 `--resume`（`-c`、`--continue`）恢复本次启动所选后端自己的上次会话。
 启动恢复只针对所选后端：该后端没有上次会话，或派生出来的目标不属于最终启动的后端
@@ -343,12 +351,14 @@ teammate 会话」；`/export` 不导出团队消息。上游限制同样适用�
 ## 快捷键与鼠标
 
 `Enter` 发送 · `Tab` 补全 · `Ctrl+Enter` 打断并发送 · `Alt+Up` 取回上一条 · `Esc` 先关闭局部层，再中断运行回合；空闲空输入双击回溯 · `Ctrl+B` 侧栏 · `Ctrl+O` 详情 · `Ctrl+R` 搜历史（`↑`/`↓` 与 `Ctrl+R` 按当前项目隔离） · `Ctrl+V` 粘贴 · `Ctrl+Shift+E` 全屏草稿编辑器 · `?` 快捷键 · `←` 打开会话管理（DSH 会先将当前会话转后台）。
-启动页与聊天页均支持 `Ctrl+U` 删除光标至当前行首的内容，保留右侧文字，图片 chip 整体处理；仅在输入框获得焦点时编辑草稿。
+启动页与聊天页均支持 `Ctrl+U` 删除光标至当前行首的内容，保留右侧文字，图片 chip 整体处理。启动页上的退格、Delete、Ctrl+W、Alt/Option+Backspace 和 Ctrl+U 会先把焦点移回输入框，再编辑草稿。
 
 在启动页输入框中按 `Shift+Enter`（或 `Option+Enter`）会进入聊天页，在光标处插入换行，并保留未发送的草稿和图片附件；可继续输入，再按 `Enter` 发送。
 
 
 启动页与聊天页均支持 `Alt/Option+←/→` 按空白分隔的单词移动，`Alt/Option+Backspace` 与 `Ctrl+W` 一样删除前一个单词。macOS 终端需将 Option 配置为 Meta。
+
+编辑 `/btw` 草稿时，`Ctrl+U/K/W/A/E`、`Alt+Backspace`、`Alt+B/F` 或 `Alt+←/→` 只编辑这份草稿，`Cmd+Backspace` 删除到行首；主草稿保持原样，`Ctrl+C/D/L` 与 `Ctrl+Shift+E` 仍执行全局动作。自定义快捷键绑定优先于 `Alt+B/F` 词跳转别名。
 
 用 `Alt+Up` / `Alt+Down` 翻阅问卷正文与说明，或极矮终端中的审批预览，不移动选项焦点；可在 `/settings` → `Shortcuts` 改键。全屏还支持在预览区域使用滚轮。浏览器和剪贴板工具不可用时，仍可读到完整 OAuth 链接。固定动作的权限问卷只提供调用方声明的选项，普通问卷仍可自由输入。
 
@@ -359,6 +369,8 @@ teammate 会话」；`/export` 不导出团队消息。上游限制同样适用�
 模型工作时：`Enter` 加塞、`Tab` 排队、`Ctrl+Enter` 打断并立即发送。输入只要构成命令就仍按命令执行（带不带参数都一样）——`/model`、`/new` 会走到该命令自己的门禁（`/` 浮窗也据此把影响当前对话的命令沉到灰区），不会被当成插话；只有不构成命令的文本和直接调用技能的手势（`/技能名 …`）才加塞。
 
 DSH 因会话被释放而结束回合时，转录显示“会话已停止”；用户主动中断仍保留询问下一步的提示。这仅呈现上游报告的停止原因，不恢复卡住的会话或其排队输入。
+
+取消等待期间若终结通知丢失，TUI 会核对当前后端会话状态；报告空闲或已释放时收起忙态与取消提示，仍在运行或等待操作的会话保持活动。会话释放后，排队文本会保留为待恢复项，重新发送由用户决定。
 
 Windows 下由 `NVIM` 或 `VIM_TERMINAL` 标识的 Neovim/Vim 终端保留 VT 输入，不启用 ConPTY 模式 9001。其他不兼容的嵌入宿主可在启动前设置 `DSH_TUI_DISABLE_WIN32_INPUT_MODE=1`（PowerShell：`$env:DSH_TUI_DISABLE_WIN32_INPUT_MODE="1"`）。启动与恢复使用同一判定；原生 Windows Terminal、conhost 与 VS Code 未禁用时保持现有模式。禁用可能失去带修饰键的 Enter 编码。
 
@@ -411,15 +423,21 @@ Windows 下由 `NVIM` 或 `VIM_TERMINAL` 标识的 Neovim/Vim 终端保留 VT �
 
 完整参考：[交互与命令](docs/interaction.md)。
 
+在 `/trace` 场景中，按 `Enter` 展开行详情，使用 `j`/`k` 或滚轮翻页。到达内容边界后不再继续滚动，反向操作立即响应；调整终端高度或详情变短时，页位置也保持在内容范围内。
+
 ## 内置命令
 
 `/resume` · `/home` · `/agentview` · `/bg` · `⌸` 打开同一个会话管理界面：工作区栏、实时状态、筛选、★ 固定。另有 `/model` `/new` `/compact` `/export` `/btw` `/tree` `/fork` `/rewind` `/settings` `/setup` `/status` `/cost` `/jobs` `/skills` `/mcp` `/provider` `/auth` `/login` `/update`。
+
+DSH 会话恢复尚未结束时，同一 Channel 上后到的恢复请求会被取消，不会再打开第二个会话句柄；首次请求结束或失败后可以重试。
 
 DSH 的 `/fork` 保持当前会话不变并创建可恢复副本；有历史的副本记录来源，归入同一会话家族。
 
 `/dsh`、`/codex`、`/claude` 直接切换到对应内核，效果与在 `/kernel` 中选择它相同：记住选择并重启进入新会话。回合运行中不能切换；选择当前内核会保留本会话。可用性检查与 Claude 安装向导也沿用选择器的流程。
 
 `/model` 同页选择模型与推理等级。DSH 顶部显示提供商标签，**最近使用**排在第一位，打开时将当前模型去重置顶；`Tab` / `Shift+Tab` 切换下一个 / 上一个提供商。Codex 与 Claude 直接展示模型目录，不显示提供商或最近使用标签。`↑/↓` 选择模型，`←/→` 调整推理等级，`Enter` 应用模型及显式调整的推理草稿，`Esc` 取消；只换模型时沿用后端既有偏好处理。鼠标可点击可用的标签、模型、档位及选择/取消提示；点击推理档位会立即应用当前聚焦模型与该强度，并关闭选择器。滚轮切换模型。
+
+“未提供档位”表示当前路由没有返回推理等级，不代表模型一定不支持推理。自定义 DSH 提供方请在 `/provider` 或提供方配置中检查模型的 `reasoningEfforts`：支持推理则声明实际档位，不支持则显式写 `false`。省略该字段只会在有内置目录条目时继承目录能力；TUI 不会为空结果补造档位。
 
 短终端优先保留聚焦模型与选择/取消入口，先隐藏描述和邻项，仅剩两行时再隐藏推理行。
 操作提示位于标题下，推理档位独立成区；DSH、Claude、Codex 均沿用终端背景，并遮住底层文字。
@@ -444,15 +462,19 @@ Linux 下，旧 PID 被非主线程复用时，可回收残留的 TUI 会话占�
 
 **后台会话**：在 DSH 内核，`/bg` 或空输入按 `←` 将当前会话转后台并打开会话管理；按 `Esc` 回到它。后台会话跑在本进程内，TUI 退出即停止，日志保留。在 Claude/Codex 内核，这两个入口直接打开会话管理，不转后台。
 
+**JetBrains 终端**：inline 更新保留 TUI 上方的 shell 输出。按 `Ctrl+L`、执行 `/new` 或从外部编辑器返回后，较短的内容重画在终端可见区域底部附近。
+
 完整命令：[交互与命令](docs/interaction.md)。
 
 ## 配置与扩展
 
-Agent 预设、主题、MCP 服务器、环境变量：[配置参考](docs/configuration.md) · [主题系统](docs/themes.md)。
+Agent 预设、主题、MCP 服务器、环境变量：[配置参考](docs/configuration.md) · [主题系统](docs/themes.md)。仅使用 TUI 的 profile 可在已有的 `dsh-tui-subagent-model-selection-settings` 行配置子代理可选模型。
 
 DeepSeek 品牌下，宠物皮肤 `deepy` 或 `whaleGirl` 会取代女仆娘立绘；选择 `whale` 并开启「女仆娘立绘」即可使用。Claude 使用自己的图案，Codex 使用自己的真图或女仆娘字符画回退；这两个品牌的开屏图案不受宠物皮肤和女仆娘开关影响。详见[配置参考](docs/configuration.md)。
 
 DSH profile 继承官方上报默认：DeepSeek API 请求向配置的 `baseURL`（包括第三方网关）发送插件包身份和增量会话日志，OpenTelemetry 只在显式反馈后上传截至反馈的会话日志。用户仍可覆盖，详见[上报设置](docs/configuration.md#官方请求元数据与反馈上报)。
+
+**语言** — 启动器帮助与诊断按 `DSH_TUI_LANG`、已存 `/lang` 偏好、系统 locale 的顺序选语言；内置伙伴名称与发送到聊天的标签跟随界面语言。
 
 ## 工作原理
 
@@ -467,11 +489,15 @@ TUI 只负责交互与呈现：会话日志是唯一事实源，模型、工具�
 
 ## 已知限制
 
+- 通过 SSH 或 VS Code Remote 使用时，点击回复中的文件路径可能无法在编辑器里打开。打开方法见[远程文件链接](guide/dsh-tui-guide/interaction.md#远程文件链接)。
+
 - `@` 模糊补全的候选缓存 2 秒，过期后的下一次查询才会刷新；菜单静止时不轮询文件变化。`@src/` 等路径形态查询直接读取该目录，原有 100 文件／100 目录扫描预算仍适用。
 
 - 注入的插件上下文没有独立展示，计入上下文分段。
 - `/model` 在同一会话内更换下一次请求的模型，保留历史与 session ID；实际使用的路由在下一次请求开始时记录。DSH 0.2.2 的 API／插件选择同样会更新下一模型的读数，已固定旧步骤的迟到事件不会覆盖所选模型的容量 metadata。DSH 低于 `0.1.2-alpha.3` 时会拒绝切换并提示升级，因为旧版子代理仍继承创建时的路由。
 - `Ctrl+V` 需要平台剪贴板工具；不支持的位图格式直接拒绝。
+- macOS 的文件、PNG/TIFF 粘贴通过一个 JXA `NSPasteboard` 辅助进程读取，普通文本仍回退到 `pbpaste`；PNG 优先于 TIFF，图片暂存和规范化上限保持原有规则。
+- 渲染文本中的原始 OSC 8 链接与程序生成的链接共用 scheme 规则：保留 `http`、`https`、`dsh-file`、`file`、`mailto`，其余 scheme 降级为普通标签；原有 ANSI 颜色继续支持。scheme 获准不代表目标或显示标签可信。
 - Windows Terminal/ConPTY 的 sixel 帧在停放光标前检查最后传输图像的光标，预期位置由实测单元格尺寸及编码带控制推导。发现漂移后复用 `Ctrl+L` 的物理清屏和重画。最多一个在途回复（500ms），resize/交接期间跳过；无回复或 10 秒内恢复三次后暂停 60 秒。设置 `DSH_TUI_SIXEL_CURSOR_HEAL=0` 可关闭；`DSH_TUI_DEBUG` 记录探测及恢复决策。此有界缓解不能检测所有像素污染，也不是对 ConPTY 本身的修复。
 
 - 退出在终端清理并等待 150ms 后，仅排空实际渲染器拥有的输入。只保留 `unmount` 的嵌入句柄仍保留输入租约；替换该方法的包装器须向 `finishExit` 传入渲染器的 `shutdownInput` 租约。自定义输入只排空自身缓冲；设备内核排空可通过 `render({ drainStdin })` 提供有界同步回调。已撤销、被替换的拥有者及非 TTY 输入不排空；等待窗不保证任意 SSH 延迟。

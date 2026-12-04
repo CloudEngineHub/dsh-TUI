@@ -31,6 +31,7 @@ import { stringWidth } from '../ink/stringWidth.js'
 import { truncateToWidth } from '../ink/truncateToWidth.js'
 import { clipPreview, type TimelineSnapshot, type TimelineTurn } from '../ink/timeline-rail.js'
 import type { ToolBackground } from '../tuiDisplayPrefs.js'
+import { transcriptRowIdentity } from '../adapter/channel/read-view.js'
 import { getRevealVersion, revealLengthOf, revealTextOf, scopeRevealKey } from './smoothReveal.js'
 import { useRevealScope } from './revealScope.js'
 import { useRevealVersion } from '../hooks/useRevealVersion.js'
@@ -114,29 +115,17 @@ function assistantDisplayText(row: ChatRow): string {
     : stripped
 }
 
-function assistantRevealText(row: ChatRow, enabled: boolean): string {
-  const stripped = assistantDisplayText(row)
-  return revealTextOf(`a${row.id}`, stripped, {
-    enabled,
-    active: row.streaming === true || row.fresh === true,
-  })
-}
-
-function reasoningRevealText(row: ChatRow, enabled: boolean): string {
-  return revealTextOf(`r${row.id}`, row.text, { enabled, active: row.streaming === true })
-}
-
 /** Display length only (layout signature; no slice allocation). */
 function revealDisplayLen(row: ChatRow, enabled: boolean, scope: string | undefined): number {
   if (row.kind === 'assistant') {
     const stripped = assistantDisplayText(row)
-    return revealLengthOf(scopeRevealKey(scope, `a${row.id}`), stripped, {
+    return revealLengthOf(scopeRevealKey(scope, transcriptRowIdentity(row)), stripped, {
       enabled,
       active: row.streaming === true || row.fresh === true,
     })
   }
   if (row.kind === 'reasoning') {
-    return revealLengthOf(scopeRevealKey(scope, `r${row.id}`), row.text, { enabled, active: row.streaming === true })
+    return revealLengthOf(scopeRevealKey(scope, transcriptRowIdentity(row)), row.text, { enabled, active: row.streaming === true })
   }
   return row.text.length
 }
@@ -1560,7 +1549,7 @@ export function MessageList({
           let displayStreaming = row.streaming === true
           if (row.kind === 'assistant' && smoothStreaming) {
             const stripped = assistantDisplayText(row)
-            displayText = revealTextOf(scopeRevealKey(revealScope, `a${row.id}`), stripped, {
+            displayText = revealTextOf(scopeRevealKey(revealScope, transcriptRowIdentity(row)), stripped, {
               enabled: true,
               active: displayStreaming || row.fresh === true,
             })
@@ -1568,7 +1557,7 @@ export function MessageList({
           } else if (row.kind === 'assistant') {
             displayText = assistantDisplayText(row)
           } else if (row.kind === 'reasoning' && smoothStreaming) {
-            displayText = revealTextOf(scopeRevealKey(revealScope, `r${row.id}`), row.text, { enabled: true, active: displayStreaming })
+            displayText = revealTextOf(scopeRevealKey(revealScope, transcriptRowIdentity(row)), row.text, { enabled: true, active: displayStreaming })
           }
           return (
             <MemoRow
@@ -1600,6 +1589,7 @@ export function MessageList({
               smoothStreaming={smoothStreaming}
               fresh={row.fresh === true}
               revealVersion={revealVersion}
+              toolRevealOwner={tool === undefined ? undefined : transcriptRowIdentity(row)}
               activityFrames={activityFrames}
               background={rowBackground(row.id)}
               toolCallId={tool?.callId}
@@ -1689,6 +1679,7 @@ type MemoRowProps = {
   fresh: boolean
   /** Version tick for active tool reveal; 0 keeps settled rows memoized. */
   revealVersion: number
+  toolRevealOwner?: object
   thinkingFold: 'preview' | 'full'
   toolBackground: ToolBackground
   /** Terminal-card header folding (forwarded to tool cards). */
@@ -1792,6 +1783,7 @@ function TranscriptRow({
   smoothStreaming,
   fresh,
   revealVersion,
+  toolRevealOwner,
   thinkingFold,
   toolBackground,
   foldTerminalCommand,
@@ -1891,7 +1883,7 @@ function TranscriptRow({
   switch (kind) {
     case 'user':
       return (
-        <Box flexDirection="column" ref={ref} onClick={foldClickable ? foldOnClick : undefined}>
+        <Box flexDirection="column" ref={ref} preferHyperlinks onClick={foldClickable ? foldOnClick : undefined}>
           {selectionAttached && (
             <Text dimColor>
               {'⧉ '}{t('selection-attached', {
@@ -1932,7 +1924,7 @@ function TranscriptRow({
           width="100%"
           backgroundColor={background}
           ref={ref}
-          onClick={foldClickable ? foldOnClick : undefined}
+          preferHyperlinks onClick={foldClickable ? foldOnClick : undefined}
         >
           <Box minWidth={2}>
             <Text color="text">●</Text>
@@ -1949,7 +1941,7 @@ function TranscriptRow({
           flexDirection="column"
           backgroundColor={background}
           ref={ref}
-          onClick={foldClickable ? foldOnClick : undefined}
+          preferHyperlinks onClick={foldClickable ? foldOnClick : undefined}
         >
           {expanded && (
             <Box
@@ -2035,6 +2027,7 @@ function TranscriptRow({
             diffLayout={diffLayout}
             toolBackground={toolBackground}
             smoothReveal={smoothStreaming}
+            revealOwner={toolRevealOwner}
             fresh={fresh}
             revealVersion={revealVersion}
             foldTerminalCommand={foldTerminalCommand}
@@ -2052,7 +2045,7 @@ function TranscriptRow({
     }
     case 'notice':
       return (
-        <Box marginTop={1} ref={ref} onClick={foldClickable ? foldOnClick : undefined}>
+        <Box marginTop={1} ref={ref} preferHyperlinks onClick={foldClickable ? foldOnClick : undefined}>
           <Divider title={` ${displayText} `} />
         </Box>
       )
@@ -2077,13 +2070,13 @@ function TranscriptRow({
     case 'local':
       // `!` mode command echo.
       return (
-        <Box marginTop={1} backgroundColor={background} ref={ref} onClick={foldClickable ? foldOnClick : undefined}>
+        <Box marginTop={1} backgroundColor={background} ref={ref} preferHyperlinks onClick={foldClickable ? foldOnClick : undefined}>
           <Text color="bashBorder">!{executionTarget ? ` [${executionTarget}]` : ''} {displayText}</Text>
         </Box>
       )
     case 'local-output':
       return (
-        <Box paddingLeft={2} backgroundColor={background} ref={ref} onClick={foldClickable ? foldOnClick : undefined}>
+        <Box paddingLeft={2} backgroundColor={background} ref={ref} preferHyperlinks onClick={foldClickable ? foldOnClick : undefined}>
           <Text dimColor>{displayText}</Text>
         </Box>
       )
@@ -2097,7 +2090,7 @@ function TranscriptRow({
           paddingLeft={2}
           backgroundColor={background}
           ref={ref}
-          onClick={foldOnClick}
+          preferHyperlinks onClick={foldOnClick}
           onMouseEnter={() => setCompactHovered(true)}
           onMouseLeave={() => setCompactHovered(false)}
         >
