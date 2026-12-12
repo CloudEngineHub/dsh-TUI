@@ -30,7 +30,7 @@ dsh-tui
 - `dsh-tui safe`：安全模式——只读查看环境、列出 profile 插件并给出修复建议，还能创建干净的救援 profile（见 §5.5）。
 - `dsh --profile dsh-tui`：与 `dsh-tui` 等价的手工启动方式（`/update` 仅此方式可用）。
 - `deepseek-official` 路由需要 `DEEPSEEK_API_KEY`；DSH 0.2.0-rc.1+ 可用标准 profile 的 `deepseek-account` 浏览器授权路由。其他支持的订阅模型可用内置 OAuth 登录。环境自检用 `/doctor`。
-- 主验证 dsh 引擎版本 `0.2.2-rc.5`；兼容列表以 `ADAPTER.md` 为准，列表之外的版本在 logo 页提示版本漂移与对齐命令。
+- 主验证 dsh 引擎版本 `0.3.0-alpha.1`（npm `alpha` 标签，需要 Node.js `^24.22.3 || >=26.13.1`；`0.2.2-rc.5` 仍在支持线内）；兼容列表以 `ADAPTER.md` 为准，列表之外的版本在 logo 页提示版本漂移与对齐命令。
 - 如果 logo 页出现 ⚠ 版本漂移警告，按提示执行 `npm i -g @deepseek-ai/dsh@<版本>` 对齐 dsh 引擎。
 
 ### 1.2 首次启动你会看到
@@ -276,6 +276,17 @@ dsh-tui
   Token / TPS / 消耗 / 工作目录 / 会话标题与 ID）、`trajectory`（会话轨迹：唤醒带 + 账本 + 检视器，
   ↑/↓ 选择、Enter 展开、Tab 切热点视图；←/→ 恒归侧栏切面板，Tab 才是切视图）、`workspace`
   （工作目录/工作区总览，Enter 打开整屏工作区主页）、`btw`（追问线程，可从 `/btw` 进入）。
+- **任务时间线**（`task-timeline`，仅 DSH）：会话里有实验插件 `@deepseek-ai/dsh-timeline` 的计划时出现
+  （在 `plugins` 面板或 `/plugin` 里启用），计划没了随之消失；`/timeline` 成功后自动打开。头部：计划选择
+  （◆ 为智能体正在用的计划，`t`/`T` 切换）、加权进度条（完成 / 进行中 / 阻塞 / 待开始）与叶任务完成数、
+  `任务树 · 报告 n` 页签（`Tab`）。任务树：`○` 待开始、`●` 进行中、`‖` 已暂停、`⊘` 受阻、`✓` 已完成，带自身
+  优先级与百分比；`Enter` 展开步骤、权重、剩余时间、继承优先级、最新进展、详情、最近一次暂停/继续请求与
+  讨论。动作（交给插件自己的服务，结果以通知呈现）：`p` 后按 `0`–`3`/`x` 设优先级，空格请智能体暂停或继续
+  该任务（在「整个计划」上作用于整个计划），`a` 留言（报告也可以；最多 4000 字，`Ctrl+V` 粘贴，保存成功前
+  输入框不关闭），连按两次 `d` 删除计划（仅智能体空闲时，与 `/timeline @文件` 导入相同）。`PgUp`/`PgDn` 先在
+  较长的焦点任务或报告内翻页，到头再移到下一项。报告按层分组，列出进展、待定事项与你可以做的事。面板不在
+  屏上时（窄终端、inline 模式、正显示别的面板）输入框上方显示一行进度。`sidePanel.panels` 为显式列表时，
+  勾选 `task-timeline` 才会显示。
 - **宠物（companion）细节**：宠物锚在面板**底部**，上方是状态区（心情 · 子代理/会话计数 · 当前动作）。
   互动：点它左半/右半会被戳（poke-left/right）、短窗口连点三次是挠痒（tickle）、**按住拖动它就跟着
   指针在整个面板里走（松手弹回底部）**、鼠标悬停它会看向指针；Enter 也算戳一戳。后台任务完成、已打断
@@ -295,7 +306,7 @@ dsh-tui
 | `/panel toggle` | 真开 / 真关（关闭时焦点回聊天） |
 | `/panel focus` | 打开并聚焦右栏 |
 | `/panel zoom` | 打开并缩放当前面板 |
-| `/panel <id>` | 打开指定面板：`todo` / `info` / `trajectory` / `jobs` / `agents` / `workspace` / `btw` / `plugins` / `companion`（补全列出已启用的 id） |
+| `/panel <id>` | 打开指定面板：`todo` / `info` / `trajectory` / `jobs` / `agents` / `workspace` / `btw` / `plugins` / `companion`，有任务时间线时还有 `task-timeline`（补全列出已启用的 id） |
 
 - 原本只能整屏的视图现在也能进侧栏：分屏开着且对应面板已启用时，`Ctrl+T` / `/trace` 打开轨迹面板、
   `/home` 打开工作区面板；面板栏右端的 `⤢` 再把它们放回整屏（`⤢` 是鼠标入口，键盘等价物就是各自的
