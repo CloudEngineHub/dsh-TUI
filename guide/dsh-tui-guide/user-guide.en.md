@@ -30,7 +30,7 @@ dsh-tui
 - `dsh-tui safe`: safe mode — read-only environment view, lists profile plugins, suggests fixes, and can create a clean rescue profile (see §5.5).
 - `dsh --profile dsh-tui`: manual launch, equivalent to `dsh-tui` (`/update` only works this way).
 - The `deepseek-official` route needs `DEEPSEEK_API_KEY`; on DSH 0.2.0-rc.1+ the standard profile can use the separate `deepseek-account` browser-authorization route. Other supported subscriptions use built-in OAuth sign-in. Run `/doctor` to check the environment.
-- Primary verified dsh engine version: `0.3.0-alpha.1` (npm `alpha` tag; needs Node.js `^24.22.3 || >=26.13.1`; `0.2.2-rc.5` stays supported). See `ADAPTER.md` for compatibility lines; versions outside that list show a drift note and the command to align on the logo page.
+- Primary verified dsh engine version: `0.3.0-rc.1` (npm `next` tag; needs Node.js `^24.22.3 || >=26.13.1`; `0.2.2-rc.5` stays supported). See `ADAPTER.md` for compatibility lines; versions outside that list show a drift note and the command to align on the logo page.
 - If the logo page shows a ⚠ version-drift warning, align the dsh engine:
   `npm i -g @deepseek-ai/dsh@<版本>`
 
@@ -384,6 +384,7 @@ The command menu = built-in commands (aliases included) + DSH registry commands 
 | `/clear` | none | clear the current session view (reset expand/selection state) |
 | `/compact` | none | compact session history (prompts when nothing to compact) |
 | `/export` | none | export the session as Markdown to the project the session opened in (an Agent `working_directory` cd does not move it) |
+| `/copy` | `[N]` | copy the latest assistant reply (raw Markdown) to the clipboard; `N` = Nth-latest reply (1 = latest, default 1); refused while the reply is still streaming, and asks for `/export` when a folded reply cannot be restored |
 | `/btw` | `<问题>` | side question: single turn, no tools, doesn't interrupt the main turn, not written to history |
 | `/trace` | none | open the trace scene (same as `Ctrl+T`) |
 | `/rewind` | none | rewind selector (same as double-press Esc on empty input); **a running turn is cancelled first** |
@@ -722,8 +723,8 @@ plus the startup-level `effort` key.
 - Or run `dsh-tui` directly in the integrated terminal.
 - **Images**: thumbnails and full preview need Kitty graphics or Sixel (auto-detected, Kitty preferred).
   - `DSH_TUI_IMAGE_PROTOCOL=auto|kitty|sixel|none` overrides the protocol.
-- `DSH_TUI_DISABLE_TERMINAL_IMAGES=1` forces preview off.
-  - tmux/screen, non-TTY, and accessibility mode show text only; sending images to the model is unaffected.
+  - `DSH_TUI_DISABLE_TERMINAL_IMAGES=1` forces preview off.
+  - tmux shows text by default. If both tmux and the outer terminal support Sixel, set `DSH_TUI_IMAGE_PROTOCOL=sixel` to enable previews. GNU screen, non-TTY sessions, and accessibility mode show text only. Images can still be sent to the model.
 - **Pasting clipboard images (Ctrl+V / Alt+V)**: on Linux one of `wl-paste` (wl-clipboard), `xclip` or `xsel` is required.
   - WSL: WSLg exposes a Windows bitmap as `image/bmp`; dsh-tui converts it to PNG before attaching.
   - When those tools find nothing, it falls back to `powershell.exe` (needs Windows interop) to read the
