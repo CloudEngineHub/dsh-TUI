@@ -190,6 +190,8 @@ const dict = {
   'image-preview-open-original': { zh: '打开原图', en: 'Open original' },
   'image-preview-opening': { zh: '正在打开原图…', en: 'Opening original...' },
   'image-preview-open-failed': { zh: '原图打开失败，点击重试', en: 'Could not open original; retry' },
+  'image-preview-unsupported': { zh: '当前终端不支持图形预览 — 按 o 用系统看图器打开', en: 'Graphics preview unavailable here — press o to open in system viewer' },
+  'image-preview-unsupported-peek': { zh: '当前终端不支持图形预览 — 点击下方路径用系统看图器打开', en: 'Graphics preview unavailable here — click below to open in system viewer' },
   'image-preview-fit': { zh: '适应', en: 'Fit' },
   'image-preview-actual': { zh: '100% 原像素', en: 'Actual pixels (100%)' },
   'image-preview-no-metrics': { zh: '终端未报告字符格像素尺寸', en: 'Terminal cell pixel size unavailable' },
@@ -503,6 +505,10 @@ const dict = {
 
   // ── screens/Chat.tsx ────────────────────────────────────────────────
   'skill-unavailable': { zh: '技能 {{name}} 已不可用或未开放用户直调', en: 'Skill {{name}} is gone or not user-invocable' },
+  'skill-command-attachment-unsupported': { zh: '技能 {{name}} 无法接收此附件', en: 'Skill {{name}} cannot accept this attachment' },
+  // Required by the command descriptor shape (a non-empty hint). Skill rows
+  // never render it as a tag: their description is the palette text.
+  'skill-command-input-hint': { zh: '技能输入', en: 'skill input' },
   'context-loaded': { zh: '已加载上下文', en: 'Context loaded' },
   'context-panel-expand': { zh: ' 展开', en: ' to expand' },
   'context-panel-collapse': { zh: ' 折叠', en: ' to collapse' },
