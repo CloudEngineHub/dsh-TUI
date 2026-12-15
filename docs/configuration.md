@@ -61,8 +61,9 @@ Profile 启动按顺序叠加：
 ```
 
 TUI 沿用 DSH 的工具、鉴权、取消和结果持久化，不额外发起模型请求；旧宿主或未加载
-API 插件的组合不显示这些新增设置。官方 `deepseek-official` / `deepseek-account`
-路由的 `DeepSeek-V4.1-Flash` 在模型列表中显示 `1017` 标记，路由 ID 不变。
+API 插件的组合不显示这些新增设置。模型列表按宿主报告的模型 `badge` 文本追加展示
+标记（例如 `DeepSeek-V4.1-Flash` 当前显示 `1214`）；宿主未提供 `badge` 时不加后缀，
+路由 ID 不变。
 
 ## 官方请求元数据与反馈上报
 
@@ -445,7 +446,7 @@ Profile 模式不再使用旧的 `DSH_TUI_COMPACT_RATIO`、`DSH_TUI_COMPACT_RETA
 `dsh-auth` 插件包**。`/provider` 的添加分支提供 ChatGPT/Codex（`openai-codex`）、
 Claude（`anthropic`）、Grok（`xai`）订阅账号登录。宿主 pi-ai catalog 提供相应流程
 时还可使用 OpenAI 直连 ChatGPT 登录（`openai`，使用 OpenAI API 而非旧版 Codex
-后端）和 Meta Muse（`meta`）。当前主验证线 DSH `0.3.0-rc.1` 的开发依赖解析到 pi-ai
+后端）和 Meta Muse（`meta`）。当前主验证线 DSH `0.3.0-rc.2` 的开发依赖解析到 pi-ai
 `1.9.0`，包含 Meta Muse 与 OpenAI 直连登录。`/auth status`、`/auth login [provider]`、
 `/auth logout <provider>` 对这些 pi-ai 路由操作同一套凭据。浏览器授权会尝试自动打开页面，并在同一
 问卷中提供授权链接与手动粘贴回调 URL/代码的输入；设备码流程在轮询期间显示可复制的

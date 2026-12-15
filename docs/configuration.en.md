@@ -71,9 +71,10 @@ this override back to the per-route choice. Only a lower composition layer
 
 The TUI uses DSH's tools, authentication, cancellation and persisted results;
 it does not make an additional model request. Older hosts and compositions
-without the API plugin omit these new settings. The official `deepseek-official`
-and `deepseek-account` routes show a `1017` marker for `DeepSeek-V4.1-Flash` in
-the model list, retaining the original route IDs.
+without the API plugin omit these new settings. The model list appends the
+host-reported `badge` text to a model's display name (currently `1214` for
+`DeepSeek-V4.1-Flash`); models without a host badge keep their plain name.
+Route IDs stay unchanged.
 
 ## Official request metadata and feedback reporting
 
@@ -518,7 +519,7 @@ The `/provider` add branch signs in to ChatGPT/Codex (`openai-codex`), Claude
 (`anthropic`), or Grok (`xai`) subscriptions. When the installed host's pi-ai
 catalog ships the corresponding flows, it also offers OpenAI direct ChatGPT sign-in
 (`openai`, using the OpenAI API rather than the legacy Codex backend) and Meta
-Muse (`meta`). The primary validated DSH `0.3.0-rc.1` development fixture resolves pi-ai
+Muse (`meta`). The primary validated DSH `0.3.0-rc.2` development fixture resolves pi-ai
 `1.9.0`, which includes Meta Muse and OpenAI direct sign-in.
 `/auth status`, `/auth login [provider]`, and `/auth logout <provider>` use
 that credential store for these pi-ai routes. Browser authorization tries to open the page
