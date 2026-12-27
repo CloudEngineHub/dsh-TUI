@@ -7,7 +7,7 @@ import { nearestLowerEffort, readEffortPref, resolveEffortDefault, writeEffortPr
 import { snapshotLiveSessionEvents } from '../compat/liveSession.js'
 import { getLang, t, tOr, type I18nKey, type Lang } from '../../i18n.js'
 import { migratePresetPref, writePresetPref } from '../../presetPrefs.js'
-import { noticePresetDeprecationNow, presetDeprecation, presetDeprecationMessage } from '../../preset-deprecation.js'
+import { noticePresetFallbackNow, presetRemovedMessage } from '../../preset-migration.js'
 import { presetDisplayId, resolveCompatiblePreset, rosterOf, type AgentPresetInfo } from '../preset-resolution.js'
 import type { DshChannelBinding } from './binding.js'
 import type { ChannelOwner } from './owner.js'
@@ -353,23 +353,18 @@ export function createModelActions(
   const listPresets = async (): Promise<readonly PresetOption[]> => {
     const presets = rosterOf(ctx)
     if (presets === undefined) return []
-    const localized = getLang() === 'en'
     try {
       return (await presets.list()).map(preset => {
-        // The deprecation prefix leads the description: CommandSuggestions
-        // truncates from the tail, so a suffix would vanish in a narrow
-        // terminal. Adding it here covers completion and picker alike, in
-        // both languages, without touching preset.yml or the managed copy.
-        const deprecation = presetDeprecation(preset.id)
-        const prefix = deprecation === undefined ? '' : t('preset-deprecated-prefix', { removeIn: deprecation.removeIn })
-        const base = preset.description === undefined
-          ? undefined
-          : localized ? tOr(`preset-desc-${presetDisplayId(preset.id)}`, preset.description) : preset.description
-        const description = base === undefined ? undefined : prefix + base
+        // Current declarations leave built-in labels to the client. Older
+        // system presets ship Chinese labels. Preserve authored metadata.
+        const id = presetDisplayId(preset.id)
+        const localize = getLang() === 'en' && preset.trust === 'system'
+        const name = localize || preset.name === undefined ? tOr(`preset-name-${id}`, preset.name ?? '') : preset.name
+        const description = localize || preset.description === undefined ? tOr(`preset-desc-${id}`, preset.description ?? '') : preset.description
         return {
           id: preset.id,
-          ...(preset.name === undefined ? {} : { name: localized ? tOr(`preset-name-${presetDisplayId(preset.id)}`, preset.name) : preset.name }),
-          ...(description === undefined ? {} : { description }),
+          ...(name ? { name } : {}),
+          ...(description ? { description } : {}),
           ...(preset.broken === undefined ? {} : { broken: preset.broken }),
           isDefault: preset.id === presets.defaultId,
         }
@@ -389,9 +384,9 @@ export function createModelActions(
     try { target = await resolveCompatiblePreset(presets, presetId) } catch (error) { if (current()) notify(t('preset-not-found', { id: presetId, err: error instanceof Error ? error.message : String(error) }), { color: 'error', timeoutMs: 8000 }); return false }
     if (!current()) return false
     if (target.broken !== undefined) { notify(t('preset-load-failed', { id: target.id, broken: target.broken }), { color: 'error', timeoutMs: 8000 }); return false }
-    // 0.21 deprecation: an explicit selection (including the locked branch,
-    // which only saves the future default) announces the migration once per
-    // process. Fold it into the primary toast rather than posting a second
+    // Removed-preset migration: an explicit selection (including the locked
+    // branch, which only saves the future default) announces the fallback once
+    // per process. Fold it into the primary toast rather than posting a second
     // notification: the toast UI renders only `notifications.at(-1)`, so a
     // second 10s toast would hide pref-write failures and lock warnings.
     const notifyResult = (
@@ -399,16 +394,16 @@ export function createModelActions(
       options: { color?: 'error' | 'warning' | 'success'; timeoutMs?: number },
       appliedToCurrentRun = true,
     ): void => {
-      const hit = noticePresetDeprecationNow(presetId, target.id)
+      const hit = noticePresetFallbackNow(presetId, target.id)
       // On the locked branch only the future default was saved: passing
       // `hit.resolved` when the roster fell back to `standard` would claim
       // "this run fell back to standard" while the live session stays locked.
-      const deprecation = presetDeprecationMessage(hit?.id, appliedToCurrentRun ? hit?.resolved : undefined)
-      if (deprecation === undefined) {
+      const migration = presetRemovedMessage(hit?.id, appliedToCurrentRun ? hit?.resolved : undefined)
+      if (migration === undefined) {
         notify(primary, options)
         return
       }
-      notify(`${primary} · ${deprecation}`, {
+      notify(`${primary} · ${migration}`, {
         color: options.color === 'error' ? 'error' : 'warning',
         timeoutMs: Math.max(options.timeoutMs ?? 4000, 10000),
       })

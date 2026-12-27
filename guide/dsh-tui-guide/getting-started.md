@@ -16,7 +16,7 @@
 
 ## 前置条件
 
-- 主验证线 DSH `0.3.0-rc.5`（npm `next` 标签；`latest` 当前为同线已验证的 `0.3.0-rc.4`）需要 Node.js `^24.22.3 || >=26.13.1`；仍受支持的 `0.2.2` 线需要 Node.js `>=24.9.0`，`/update` 不会把引擎升到当前 Node 跑不了的版本。CI 使用 Node 24；TUI 包自身保留 `^22.19 || >=24`，用于更早的受支持宿主。
+- 主验证线 DSH `0.4.0-rc.1`（npm `next` 标签；`latest` 当前为上一已验证线 `0.3.0-rc.5`，仍在支持线内）需要 Node.js `^24.22.3 || >=26.13.1`；仍受支持的 `0.2.2` 线需要 Node.js `>=24.9.0`，`/update` 不会把引擎升到当前 Node 跑不了的版本。CI 使用 Node 24；TUI 包自身保留 `^22.19 || >=24`，用于更早的受支持宿主。
 - 官方 DeepSeek Harness CLI：`@deepseek-ai/dsh`。
 - `pnpm` **10 或更高**（CI 使用 11）。`dsh plugin` 把 profile 内的包安装
   交给 pnpm；pnpm 9 的传递依赖提升行为不同，会让 `dsh-working-activity`
@@ -24,6 +24,8 @@
   `doctor` 会标记过旧或无法识别的版本；首次自举和 `install.sh` 会在安装前拒绝它们，并提示升级。已安装 profile 的启动及 help/version 不依赖 pnpm。
 - 支持交互输入的终端 TTY。`dsh-tui` 不支持把 stdout 重定向后启动。
 - `deepseek-official` 模型路由需要 `DEEPSEEK_API_KEY`；DSH 0.2.0-rc.1+ 的标准 profile 也可通过 `/auth login deepseek-account` 登录独立的 DeepSeek 账号路由。其他支持的账号可用 `/provider` 或 `/auth` 登录。自定义兼容端点还可设置 `DEEPSEEK_BASE_URL`。
+
+> **升级 DSH `0.4.0-rc.1` 前**，请备份 `<DSH_HOME>/storages/` 下的 `workspace.json` 和 `schedule.json`，共享该目录的进程请一起升级。首次启动会把这两个文件单向升级到 v3，DSH 0.3 无法读取升级后的文件。从 TUI 0.22 起，`/update` 跨过这一版本时会先询问。旧版更新器没有这一步。
 
 macOS/Linux：
 
@@ -284,10 +286,10 @@ pnpm 轮换全局安装组后，直接 DSH 启动路径会重新解析并探测�
 # 只对齐 TUI
 dsh plugin --profile dsh-tui add @deepseek-harness-tui/dsh-tui@latest
 # 对齐引擎（Node 不满足 ^24.22.3 || >=26.13.1 时改装仍受支持的 0.2.2-rc.5）
-npm install -g @deepseek-ai/dsh@0.3.0-rc.5
+npm install -g @deepseek-ai/dsh@0.4.0-rc.1
 # 或（pnpm 全局布局；先确认 dsh 所在全局组只有它自己，
 # 否则单包安装会替换整组并移除同组其他命令）
-pnpm add -g @deepseek-ai/dsh@0.3.0-rc.5
+pnpm add -g @deepseek-ai/dsh@0.4.0-rc.1
 # 对齐全局启动器
 npm install -g --legacy-peer-deps @deepseek-harness-tui/dsh-tui@latest
 # 或（确认 pnpm 全局组内只有本包时；刚发布的版本见下面「pnpm 延迟」一条）

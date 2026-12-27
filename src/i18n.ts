@@ -128,22 +128,24 @@ const dict = {
   // surface. Keys resolve per roster id via tOr(`preset-name-${id}`), so
   // unknown (user-authored) ids fall through untouched.
   'preset-name-standard': { zh: '标准模式', en: 'Standard' },
-  'preset-desc-standard': { zh: '功能完整的编码 Agent，支持文件编辑、Shell、文件与网页检索、Skills、计划、目标、子代理和工作流。', en: 'Full-featured coding agent: file editing, shell, file & web search, skills, plans, goals, subagents and workflows.' },
+  'preset-desc-standard': { zh: '功能完整的编码 Agent，支持文件编辑、Shell、文件与网页检索、Skills、计划、目标和子代理。', en: 'Full-featured coding agent: file editing, shell, file & web search, skills, plans, goals and subagents.' },
+  'preset-chat-required': {
+    zh: 'Chat 预设不可用。请换用支持 Chat 的宿主或另开会话。',
+    en: 'Chat unavailable. Use a host with Chat or /new.',
+  },
+  'preset-name-chat': { zh: '对话模式', en: 'Chat' },
+  'preset-desc-chat': { zh: '日常对话，可搜索和读取网页。', en: 'General conversation with web search and page fetching.' },
   'preset-name-minimal': { zh: '极简模式', en: 'Minimal' },
-  'preset-desc-minimal': { zh: '内核 Agent 预设（极简模式）：只暴露一个持久 shell 工具（POSIX 为 bash，Windows 为 pwsh），不带 compaction、计划模式与运行时上下文。', en: 'Kernel agent preset (Minimal): a single persistent-shell tool (bash on POSIX, pwsh on Windows), with no compaction, no plan mode and no runtime context.' },
+  'preset-desc-minimal': { zh: '内核 Agent 预设（极简模式），以持久 Shell 为主。DSH 0.4 还支持读取图片和压缩上下文。', en: 'Kernel agent preset (Minimal) centered on a persistent shell. DSH 0.4 also supports image reading and context compaction.' },
   'preset-name-code': { zh: 'PTC 模式', en: 'PTC' },
   'preset-desc-code': { zh: '具备标准模式的全部能力，并通过 Code Mode SDK 呈现工具，让模型用一个 TypeScript 程序组合多步操作。', en: 'Everything standard mode offers, with tools exposed through the Code Mode SDK so the model composes multi-step operations in one TypeScript program.' },
   'preset-name-cordis': { zh: '创造模式', en: 'Creation' },
   'preset-desc-cordis': { zh: '用于创建自定义 Agent preset：具备标准模式的全部能力，并提供运行时检查、插件实验和 preset 创作指导。', en: 'For authoring custom agent presets: everything standard mode offers plus runtime inspection, plugin experiments and preset-authoring guidance.' },
-  'preset-name-liangshen': { zh: '梁神模式', en: 'Liangshen mode' },
-  'preset-desc-liangshen': { zh: '主 Agent 与子 Agent 首轮均保持极简模式的最小工具面，首次工具调用后开放完整目录，压缩后重新锚定。', en: 'Root and delegated agents keep the Minimal preset\'s minimal tool surface on the first turn; the full catalog opens after the first tool call and re-anchors after compaction.' },
-  // 0.21 deprecation surface. The prefix heads the description (completion
-  // truncates from the tail); the notices cover the one-time toast (exact vs
-  // read-side fallback) and the `/preset status` addendum. 0.22 removes the
-  // 0.21-only prefix/notice with DEPRECATED_PRESETS.
-  'preset-deprecated-prefix': { zh: '【即将弃用，{{removeIn}} 移除；完整能力用 standard，省上下文用 minimal】', en: '[deprecated, removed in {{removeIn}}; use standard for the full catalog, minimal for less context] ' },
-  'preset-deprecated-notice': { zh: '「梁神模式」已弃用，将在 {{removeIn}} 移除；完整能力请用 {{replacement}}，省上下文请用 minimal', en: 'Liangshen mode is deprecated and will be removed in {{removeIn}}; use {{replacement}} for the full catalog or minimal for less context' },
-  'preset-deprecated-fallback-notice': { zh: '「梁神模式」已弃用（将在 {{removeIn}} 移除），当前名册未提供，本次已回退为 {{resolved}}；省上下文可用 minimal', en: 'Liangshen mode is deprecated (removed in {{removeIn}}) and absent from the active roster; this run fell back to {{resolved}} (or use minimal for less context)' },
+  // Removed-preset migration notices. The generic copy covers paths that only
+  // save the replacement as the future default (a locked session did not
+  // switch); the fallback copy names the concrete preset this run resolved.
+  'preset-removed-notice': { zh: '「{{id}}」预设已移除；完整能力请用 {{replacement}}，省上下文请用 minimal', en: 'Preset "{{id}}" was removed; use {{replacement}} for the full catalog or minimal for less context' },
+  'preset-removed-fallback-notice': { zh: '「{{id}}」预设已移除，本次已回退为 {{resolved}}；省上下文可用 minimal', en: 'Preset "{{id}}" was removed; this run fell back to {{resolved}} (or use minimal for less context)' },
   // The preset picker's header names the AGENT PRESET explicitly, so it can
   // never be read as the /settings 「极简界面」 (Minimal UI) display switch.
   'preset-picker-title': { zh: '内核 Agent 预设', en: 'Kernel agent preset' },
@@ -458,8 +460,8 @@ const dict = {
     en: '/{{name}} is unavailable under the active agent preset: {{reason}}',
   },
   'capability-reason-no-compaction': {
-    zh: '该预设没有挂载压缩服务（内核「极简模式」预设不含 compaction，官方 /compact 命令也依赖它）',
-    en: 'the preset mounts no compaction service (the kernel Minimal preset omits compaction, and the official /compact command depends on it)',
+    zh: '该预设没有挂载压缩服务，也没有注册 /compact 命令',
+    en: 'the preset provides neither a compaction service nor a /compact command',
   },
   'capability-reason-no-plan-command': {
     zh: '该预设没有注册 /plan 命令（内核「极简模式」预设不含 plan-mode）',
@@ -800,6 +802,12 @@ const dict = {
   'update-standalone-no-checksum': { zh: '该版本未发布 SHA256 校验和，更新包完整性无法验证', en: 'this release publishes no SHA256 checksums; the update payload cannot be integrity-verified' },
   'update-standalone-starting': { zh: '正在下载便携包新版本并自动替换，完成后会自动重启并恢复当前会话……', en: 'Downloading and replacing standalone binary. The TUI will restart and resume this session when finished…' },
   // ── /update 三层对齐：TUI / dsh 引擎 / 全局启动器（#1844）──────────────
+  'update-storage-migration': {
+    zh: 'DSH {{target}} 启动后会升级存储格式，DSH 0.3 将无法读取新文件。请先备份 <DSH_HOME>/storages/ 下的 workspace.json 和 schedule.json，并同步升级共用该目录的所有 DSH 进程。',
+    en: 'DSH {{target}} will migrate storage on startup. DSH 0.3 cannot read the new files. First back up workspace.json and schedule.json in <DSH_HOME>/storages/ and upgrade all DSH processes sharing that directory together.',
+  },
+  'update-storage-cancel': { zh: '取消更新', en: 'Cancel update' },
+  'update-storage-proceed': { zh: '已准备好，继续更新', en: 'Ready to update' },
   'update-plan-starting': { zh: '即将对齐：{{layers}}。完成后会自动重启并恢复当前会话……', en: 'Aligning: {{layers}}. The TUI will restart and resume this session when finished…' },
   'update-cli-starting': { zh: '即将对齐：{{layers}}。', en: 'Aligning: {{layers}}.' },
   'update-plan-empty': { zh: '已成套最新：{{layers}}。', en: 'Everything is already aligned: {{layers}}.' },
