@@ -5,7 +5,7 @@ import type { ChannelUi } from '../ports/channel-ui.js'
 export type { ChannelUi } from '../ports/channel-ui.js'
 import type { HostEffectClass } from '../ports/owner.js'
 
-type MethodKeys<T> = { [K in keyof T]: T[K] extends (...args: never[]) => unknown ? K : never }[keyof T]
+type MethodKeys<T> = { [K in keyof T]-?: NonNullable<T[K]> extends (...args: never[]) => unknown ? K : never }[keyof T]
 export type ChannelPreferences = Pick<ChannelUi,
   | 'setDiffLayout' | 'setThinkingFold' | 'setJobGroupFold' | 'setToolBackground' | 'setScrollGutter'
   | 'setPageMargin' | 'setFoldTerminalCommand' | 'setPromptSessionLabel'
@@ -74,6 +74,7 @@ export const CHANNEL_UI_EFFECTS = Object.freeze({
   'listWorkspaceRegistry': 'read-only',
   'removeWorkspace': 'mutate',
   'renameWorkspaceAt': 'mutate',
+  'setWorkspaceDirectories': 'mutate',
   'resolveWorkspace': 'mutate',
   'switchWorkspace': 'mutate',
   'renameWorkspace': 'mutate',
@@ -115,6 +116,7 @@ export const CHANNEL_UI_EFFECTS = Object.freeze({
   'listFiles': 'read-only',
   'cachedSessions': 'read-only',
   'listSessions': 'read-only',
+  'searchSessions': 'read-only',
   'previewSession': 'read-only',
   'listForeignSources': 'read-only',
   'listForeignSessions': 'read-only',
@@ -175,6 +177,7 @@ export const CHANNEL_UI_PROPERTIES = [
   'rateLimit',
   'olderHistory',
   'autoRecapOnOpen',
+  'sessionContentSearchAvailable',
   'settingsNamespace',
   'model',
   'provider',

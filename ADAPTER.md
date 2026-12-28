@@ -392,9 +392,239 @@ web-app patch 按 include 语义合成一遍,直接拦截 loader entry id 复用
 - **迁移检查点前言**：`migrate/sessionize.ts` 的 `CHECKPOINT_PREAMBLE` 跟随 0.4.0
   `dsh-compaction-basic` 的 `frameSummary` 更新（标签与三段结构不变；`verify-migrate`
   继续与已装引擎源码逐字比对，兼容 0.3.0 的内联模板形态）。
+- **工作区内会话全文搜索（#2311）**：`dsh-base` 的 `session-search-sqlite` 提供可选的
+  `ctx.sessionSearch`（0.4.0+）。`channel/session-search.ts` 按形状探测
+  `ctx.get('sessionSearch')` 并校验 `capabilities().enabled === true`，不新增
+  `@deepseek-ai/*` 依赖；仅 DSH 会话在能力启用时于 `ChannelUi` 暴露
+  `sessionContentSearchAvailable` / `searchSessions`，旧 DSH 宿主与 Claude/Codex/ACP
+  保持 `undefined`。可选方法在 `createChannelUi` 中是动态可枚举 getter：占位会话挂载
+  `mountChannelUi` 时返回 `undefined`，采纳真实 DSH 会话后同一已挂载 UI/facade 视图立即
+  可见，不缓存方法存在性。请求 scope 恒为 `{ kind: 'workspace', paths }`（空路径直接返回
+  空结果，绝不回退 global），固定检索六个语义字段，显式传 `limit: min(20, maxLimit)`
+  与 `preferContentExcerpt: true`（与官方 Web 初窗一致，标题+正文命中优先展示正文摘录）；
+  `matches` 批次流式回调、`done` 结束并暴露 `progress.state`：`failed` 转为受控本地化
+  错误，`indexing` 由界面按 Web 的 2s 起步、翻倍至 30s 上限的退避自动续查，带
+  `continuation: true`；**最多 5 次重试是 TUI 自加的有界预算**（官方 Web 只按
+  `indexing` 状态持续续查、无 5 次上限），`settled`/无 `progress`/`complete`/错误均不
+  重试。预算耗尽后停止轮询、保留已合并命中，并把阶段切为 `incomplete`，筛选栏提示
+  「索引未完成，改词刷新」/`Indexing incomplete — refine to refresh`（不再显示会持续
+  存在的「索引中…」）；改词、切工作区或 Esc 重新查询并清除该状态。结果按 `sessionId`
+  去重合并，`hasMore` 在筛选栏旁提示缩小查询。DSH 的
+  `origin: 'subagent'` 在 provider 侧用 `origins: [null, 'rewind', 'side']` 排除，本地
+  隐藏的归档/空/子代理/当前分叉祖先 id 与 `workspaceRegistry.archivedSessionIds` 合并为
+  `excludeSessionIds` 下推，避免占用可见配额（列表尚未加载或刷新失败时未知的隐藏 id
+  无法提前排除，仍可能占用配额，本地可见性过滤不变）。`SESSION_SEARCH_ABORTED` 与
+  `owner.signal`/调用方 signal 联动取消，`SESSION_SEARCH_DISABLED` /
+  `SESSION_SEARCH_INDEX_FAILED` 等转为受控 `error` 文本。
+  `snippet`/`highlights` 经 `channel/sanitize.ts` 的 `sanitizeHighlightedSnippet` 净化并
+  重映射偏移（共享非贪婪 ANSI/OSC 与扩展 bidi/不可见字符集，控制字符高亮折叠后丢弃）；
+  会话管理界面只对已登记工作区做 150ms 防抖搜索，保留本地元数据筛选的即时响应，仅正文
+  命中的补充行只从 `visibleWorkspaceSessions` 过滤后的当前工作区列表取，保持子代理/
+  分叉祖先隐藏与跨进程占用限制；行副行渲染本地化字段标签与按 `stringWidth` 围绕首个
+  高亮居中裁剪的片段。
+  **路径归一化（Q1）**：上游 workspace 路径经 `realpathNormalize`（`fs.realpath`）规范化
+  存储，而 session header 的 `cwd` 只校验绝对路径并原样保存，provider 的 workspace scope
+  按 `s.cwd IN (...)` 精确匹配；因此界面在传入规范主目录 `entry.path` 的同时，会把本地
+  等价于该工作区的会话原始 `cwd` 拼写加入 `workspacePaths`，不扩大工作区范围。搜索
+  路径桥使用独立的平台感知判定 `sameContentSearchWorkspacePath`（不沿用 ledger 历史
+  `samePath` 在 POSIX 也把 `\` 当分隔符的行为）：**POSIX 只归一尾斜杠**，反斜杠是普通
+  文件名字符，不会把 `/repo\proj` 当作 `/repo/proj`；**win32 归一 `/` 与 `\` 分隔符、
+  大小写不敏感并归一尾斜杠**（含 UNC 与混合分隔符）；根路径/空串有显式边界，platform
+  可注入以便测试而不篡改 `process.platform`。`hiddenContentSearchSessionIds` 使用同一
+  判定保持隐藏 id 下推与 scope 口径一致。冷启动时若 registry 先返回而 listing 后到，
+  界面用 `contentSearchWorkspacePaths` 派生的稳定路径集合键（canonical 首项 + 排序后的
+  变体拼写）驱动搜索 effect：集合扩大/变化时补发一次搜索，集合未变不重启（registry
+  刷新导致 entry 对象重建也不算变化）。provider 在 abort 后不抛错、不产 `done` 直接
+  结束时按取消返回，不报通用失败。
+- **辅助模型配置与会话回顾独立模型（#2312）**：`/settings` 新增「辅助模型」页
+  （`channel/auxiliary-models.ts`）。`ctx.auxiliaryModel` 与 `auxiliary-model` 命名空间
+  同时存在（DSH 0.4+）时展示共享辅助模型与 `list()` 中设置命名空间已注册的活跃任务槽；
+  仅 `ctx.llm` 可用的 ≤0.3.0 宿主只展示 Recap，非 DSH 后端不挂载该页。目录按 owner
+  惰性缓存 `listProviders`/`listModels`/`resolveModelInfo`，`llm/models-updated`、
+  `llm/adapters-updated`、`auxiliary-model/changed` 失效重拉并通知
+  `subscribeSettingsSections`；共享节与 Recap 共用 `auxiliary-route.ts` 的目录/预览解析：
+  `automatic` 用 `listProviders`/`listModels` 构造与设置页同源的 provider/model 目录
+  （listing 失败记 `null`），调用公开 `ctx.auxiliaryModel.previewAutomatic(catalog)`，
+  候选命中使用该路由、`'primary'` 与 blocked `null` 均回退主模型，页面分别标注
+  `Automatic (provider/model)` / `Automatic (primary)` /
+  `Automatic (unavailable; primary fallback)`；模型切换经 `extraOps` 在同一次
+  `settings.mutate` 中原子 `unset reasoningEffort`。目录/有效路由元数据失败不永久缓存，
+  页面显示目录或推理档位降级提示并按读取/事件重试。
+  `TuiSettingsSection.id` 与 `TuiSettingsFieldWrite.extraOps` 是最小基础设施增强；
+  `Settings.tsx` 以 `id ?? ns` 索引表单/焦点/暂存，使通用页 `dsh-tui` 卡片与「辅助模型」
+  页 Recap 卡片共享同一命名空间而不互覆。Recap 偏好写入 TUI 自有
+  `dsh-tui.recap.{model,reasoningEffort}`（`Config` 与 plugin 内联 settings scope 同步
+  声明，`EDITABLE_CONFIG_KEYS` 追加 `recap`；共享辅助模型与任务槽仍经宿主
+  `settings.mutate` 写入 profile 配置，不向 `cordis.patch.yml` 新增 Recap/slot 行）；
+  显式 `Config.recap`（`cordis.yml` / `--config`）作为部署后备经
+  `createTuiSettingsService` 逐字段并入手写文件层之下（已保存字段优先，清空字段重新继承
+  部署后备，`recap-model.ts` 读到的仍是同一份有效 `describe().value`）；
+  `recapRecent()` 每次调用前经 `channel/recap-model.ts` 解析：0.4+ 未配置默认跟随共享
+  辅助模型（固定路由；`automatic` 经同一 `previewAutomatic` 目录解析，候选命中或
+  `'primary'`/blocked `null` 回退主模型），≤0.3.0 默认主模型保持既有请求路径；未设置
+  推理强度时，0.4+ 或固定/显式路由取目标模型最低档，≤0.3.0 默认主模型沿用主会话设置
+  （设置页默认项标「默认（沿用主会话）」），不继承共享
+  `auxiliary-model.reasoningEffort`。除旧宿主默认主模型路径外，回顾经
+  `ctx.llm.prepareCall`（旧宿主无该接口时按最小字段构造）走独立请求，不继承主会话的
+  `reasoningEffort`/`temperature`/`maxTokens`/`stop`，只借用 `system`/`sessionId`/`signal`；
+  显式无效档位在派发前以 `UNSUPPORTED_REASONING_EFFORT` 拒绝；非 DSH 后端忽略
+  `recap.*` 中的 DSH 路由。`verify-auxiliary-model-settings.tsx` 覆盖两代宿主渲染/写入/
+  动态槽/同命名空间多卡片/无效档位与 60 列 inline/fullscreen；
+  `verify-recap-model.ts` 在真实 `LlmRuntime` + TUI 设置服务上覆盖路由解析、采样隔离、
+  `prepareCall`/旧宿主回退与 `autoRecapOnOpen` + 手动 `/recap` 双入口。
+- **工作区多目录环境（#2313）**：启动器扫描 `dsh-tui path1 path2 ... [prompt]`（紧随
+  `path1`、`--` 之前且确实为目录的位置参数；遇到首个普通词停止并留给提示词）；
+  `DSH_TUI_WORKSPACE_TARGET` 仍存 `path1`，新增 `DSH_TUI_EXTRA_WORKSPACES`（JSON 数组，
+  同步加入救援剥离清单）。绝对、`~`、`./`、`../` 或无空白含分隔符的显式路径不存在/非
+  目录时在启动器与插件侧响亮报错，含空白且非已存在目录的参数（如 `"fix src/index.ts"`）
+  按提示词处理；无 `path1` 时首个普通词停止后续路径扫描，未知应用 flag 同时停止主目录与
+  附加目录收集（DSH/backend/resume 参数保持各自语义）。
+  插件读取后从环境删除，避免 `/restart` 重放覆盖后续编辑；安全模式崩溃重试命中本次启动
+  写入的 `last-run.json` 时也不再透传已消费的 `DSH_TUI_EXTRA_WORKSPACES`（首启前无新记录
+  分支保持原样）。DSH 0.4.0+ 且
+  `workspaceRegistry.environments` 可用且显式传入附加目录时：
+  `attachLaunchWorkspaceSession` 以解析后的启动目录（`host-entry.ts` 延迟解析的 URI 或
+  `rowConfig.workspace/cwd`，而非初始 shell `meta.cwd`）调用
+  `syncWorkspaceEnvironmentForLaunch` 定位/创建该目录工作区，经
+  `environments.setResources` 将其资源同步为 `[path1, ...附加目录]`（`path1` 居首、绝对化
+  并按物理目录去重、命令未列出的旧附加目录被移除；单目录/无参启动不调用）；同步与归属
+  分步捕获异常，写失败产生可见 notice 告警但不跳过随后的 `resolveBySession` 归属保护与
+  `attachSession`（`/new` 不重放首启一次性附加目录），使
+  `dsh-session-environment` 在首轮授予附加目录写权限并注入上下文。旧宿主（无
+  `environments`）或非 DSH 后端保持 `path1` 为主工作目录，对忽略的附加目录给出一次告警
+  提示而不阻塞启动。`listRegistryWorkspaces` 在 0.4+ 读取
+  `environments.get(defaultEnvironmentId).resources`，用 `environments.unavailable` 标注
+  失效目录，填 `TuiWorkspaceEntry.directories`/`unavailableDirectories`；
+  `setRegistryWorkspaceDirectories`（仅经 host-only facade 暴露，不进入公开
+  `./workspaces` shim，也不作为插件服务方法）按 id 或首个匹配主目录定位工作区，路径转
+  `{ kind: 'dir', path: resolve(dir) }` 交 `setResources` 并原样透传上游校验错误，返回最终
+  目录列表。`ChannelUi.setWorkspaceDirectories` 为可选动态方法（沿用
+  `ui-policy`/`ui.ts` 机制，`host.workspaces.setDirectories` 在 shadow 模式受策略保护），
+  旧宿主与非 DSH 保持 `undefined`。
+  `/resume` 左侧按 `normalizeWorkspaceCwd(mainDirectory)` 合并同 `cwd` 工作区，保留注册表
+  顺序中首个条目作为代表行（管理目录/重命名/删除均只作用该首个匹配工作区）；会话严格按
+  自身 `cwd` 分桶并按 `session.id` 防御去重：工作区声明的附加目录本身不额外生成 rail
+  行，主目录会话只在主工作区行出现一次；若某历史会话自身 `cwd` 恰为附加目录（且不是
+  任何注册工作区主目录），它只按自身 cwd 在 `History only · <cwd>` 行唯一呈现，不重复
+  也不并入主工作区行；保留子代理/分叉祖先/归档/空会话与跨进程占用过滤。
+  `HomeWorkspaceRow` 显示 `+N` 与 `⚠`；
+  `WorkspaceDirsEditor`（`/home` 工作区菜单「管理目录」）支持 `a`/`d`/`Delete`/`m`/
+  `Enter`/`Esc`、缺失与主目录标记、保存失败保留编辑；审批激活时用 `isActive` 让出键盘
+  且不卸载保留暂存，按 entry id 设 `key` 并在弹层打开时阻断底层工作区/菜单/标签点击，
+  批量按键用同步 ref 读最新状态；`/workspace dirs|add-dir|remove-dir` 与补全/菜单同步，
+  目录匹配同时比较词法路径与 `realpathSync` 物理路径，首次 await 前快照 `cwd` 与
+  `agentBindingGeneration` 并在绑定变更时中止写入/输出，同 host 写操作串行化；`/context`
+  经首步 pre-step 后的 loaded-context 刷新展示
+  `session-environment:other-directories`（仅当前绑定 agent 的每 turn `step === 1` 触发一次
+  loaded-context 快照刷新——包含一次 system prompt 组装与基线指令扫描，其他 agent 或后续
+  step 不触发；刷新带序号/绑定代次保护，只允许最新刷新发布，`/clear` 或会话 rebind 使在途
+  刷新失效；未做专门性能基准测试）。`verify-workspace-environments.tsx` 在真实
+  0.4.0 `WorkspaceRegistry` + `TuiWorkspaceRuntime` 上覆盖 CLI 解析、同步/覆盖/去重/失效
+  标注、旧宿主与非 DSH 降级、代表写归属、会话唯一性与 `History only` 分桶口径、弹层
+  交互与审批互斥/跨工作区 key/批量输入、symlink 与并发竞态、启动目录解析与同步失败仍归属、
+  60×20/60×24 布局，以及真实 channel/extensions 的 pre-step loaded-context 多代理过滤。
+- **团队默认开关持久化（#2314）**：0.4.0 的 `dsh-agent-team` 把 `defaultEnabled` 改为
+  volatile Config（`dsh-base` 行 id `agent-team`），新根会话在 `agent/created`（`source:
+  'startup'`）时继承。`team-mode.ts` 在 `agentTeams.setEnabled` 成功后按形状探测
+  `ctx.get('settings')`（有 `describe`/`mutate` 且 descriptor 列出 `agent-team`），读取
+  当前 revision 并调用 `mutate('agent-team', [{ op: 'set', path: ['defaultEnabled'], value:
+  enabled }], revision)`；真实 `SettingsConflictError`（`code: SETTINGS_CONFLICT` /
+  `name: SettingsConflictError`）重读 revision 重试一次，第二次冲突或其他失败只
+  `logger.warn` 并在报告追加本地化失败提示（含原因），不撤销当前会话切换；成功报告追加
+  「新会话将沿用此状态。」。旧宿主无 `agent-team` 命名空间或 `settings` 为 register-only
+  时保持原文案、不写入。官方 `ui-agent-team` 用
+  `configForms.get('agent-team').set('defaultEnabled', enabled)`（失败只警告并给
+  `mode.defaultFailed` 提示），TUI 的一次冲突重试是计划明确要求。
+  `verify-team-mode.ts` 用真实 `SettingsConflictError` 覆盖写入、冲突重试、失败降级与旧
+  宿主兼容，并挂载真实 0.4.0 `SettingsForms` + Loader entry（按上游 `TeamService.Config`
+  的 volatile 形状）验证 `/team on|off` 经真实 `describe()`/`mutate()`/revision/Loader
+  更新落盘 `agent-team.defaultEnabled` 以及 stale revision 抛出真实冲突错误；真实 0.4.0
+  `TeamService.Config` 探针确认 `defaultEnabled` 为 `volatile: true`、默认 `false`。
+- **后台任务 `description` / `attached`（#2314）**：0.4.0 的 `JobSpec`/`JobView` 新增
+  `description?: string`（registry 对 trim 后空串归一为 `undefined`）与 `attached?: true`；
+  `tool-bash`/`tool-pwsh` 把模型提供的 `description` 传入 `jobs.start`，前台命令以
+  `attached: true` 注册；`JobRegistry.list()` 在 `detach()` 前仍包含它（Web job-controller
+  与 `job_list` 自行过滤），`detach()` 清掉 `attached` 并广播 `detached`。TUI 结构镜像
+  `BackgroundJobSnapshot` 增加两字段（直接消费真实 `ctx.jobs` 的 `JobView`，不新增依赖），
+  `BackgroundJobStore.replace()` 保留并在变更对比中比较两者；消失的 `attached` 任务从
+  store 移除而非冻结为 killed，`runningCount()` 不计 `attached`。`job-projection.ts` 把
+  `attached === true` 的任务挡在 `backgroundJobs` 与转录卡之外，等 `detached` 后的名册
+  重读再出现（store 仍跟踪以便观察转换）；`activity.ts` 与 `JobRow`/`MessageList` 签名
+  同步透传 `description`/`command`。`JobCard`/`JobsPanel` 的 `jobDisplayTitle`/
+  `jobHasDescription`/`jobCommandText`：标题优先 `description.trim()`，原始命令
+  （`command ?? label`）只在有 description 时退居展开详情/次行；空白或缺失 description
+  完全回退既有 label 行为（不显示 command）。`jobDisplayTitle` 位于后端中立的
+  `src/channel/job-format.ts`，`JobCard`/`JobsPanel`、状态栏 jobs 悬停摘要以及
+  `jobs-toast-*` 完成/终止通知（`job-projection.ts` 与 `activity.ts`）统一使用它；
+  `BackgroundJobStore.replace()` 对仍为 `attached === true` 的前台任务直接收敛
+  （completed/killed）不再触发 `onSettled`/toast，刚 detach 后收敛则照常通知。
+  `verify-jobs-panel.tsx` 覆盖 store 字段/变更对比/消失处理/runningCount、attached 直接
+  收敛不 toast 与 detach 后通知、channel 投影与 attached→detached 刷新、kernel `settled`
+  事件、JobCard/JobsPanel 渲染优先与空白回退；真实 0.4.0 `dsh-jobs-local` 探针确认 trim、
+  list 含 attached、detach 清除与事件载荷。
+- **永久删除与 `workspace/session-stop`（#2314）**：0.4.0 的
+  `workspaceRegistry.deleteSession(sessionId)` 返回 root-first 级联 `SessionId[]`（含
+  subagent/side 后代，保留 rewind 子会话），错误类为 `WorkspaceUnknownSessionError` /
+  `WorkspaceSessionDeleteOriginError` / `WorkspaceSessionDeleteUnsupportedError` /
+  `WorkspaceSessionReleaseTimeoutError` / `WorkspaceSessionDeleteFailedError` /
+  `SessionAlreadyOwnedError`。删除前 `ctx.parallel('workspace/session-stop', { sessionIds })`
+  等待监听方最多 `deleteReleaseTimeoutMs`（默认 3000ms）；archive 的 `stopActivity` 也派发
+  同一事件（不等待）。`channel/session-stop.ts` 兼容 `{ sessionIds }` 与旧
+  `{ sessionId }`：仅匹配本进程当前前台绑定与 `backgroundHandles` 账本中的目标，先以
+  `cancel({ kind: 'user' })`（不带 keepInbox，丢弃队列）停止运行中 Agent，再按 handle
+  幂等 dispose，只有 dispose 成功才从跨进程 `sessionMounts` 账本释放该会话 claim；未持有
+  handle 的 roster 目标只取消转回；无关会话与其他进程 claim 不被误伤，dispose 失败保留
+  claim、warning 并把未关闭的后台句柄放回 `backgroundHandles` 以便重试或退出清理（成功关闭
+  后保持删除）；全部错误被包含以免 `parallel` 拒绝。前台句柄被 dispose 后 Channel 走
+  既有 `agent/disposed` 生命周期进入 disposed。`session-metadata.ts` 的 `deleteSession`
+  先按跨进程占用账本以 pid 拒绝其他 TUI 占用（保留本地状态），0.4+ 调
+  `workspaceRegistry.deleteSession`，成功后清理全部级联 id 的本地列表缓存/列表快照、MRU、
+  agent-view 账本与 resume 目标；新增 `workspace/session-deleted` 监听以清理外部入口或部分
+  失败已移除子集的本地痕迹（与自身成功清理按 id 去重）；已知错误名映射为本地化提示，
+  失败不动本地状态；异步删除完成后按 `deps.owner.current()` 门控 Channel 回调与失败通知
+  （owner 已卸载时不向已销毁 Channel `notify`/调 `forgetAgentView`，但磁盘账本
+  `forgetAgentViewSession`、MRU 与 listing snapshot 等本地清理继续执行），
+  `workspace/session-deleted` 回调入口同样先检查 owner；≤0.3.0 或无
+  `deleteSession` 回退 `deleteSessionLog`。
+  `verify-workspace-session-delete.ts` 在真实 0.4.0 `WorkspaceRegistry` + JSONL 上覆盖级联
+  清理、事件清理、同进程停放句柄删除、来源/占用/超时/未知/不支持拒绝提示、
+  `{sessionIds}`/`{sessionId}` 前后台句柄释放、真实 Channel 前景绑定、旧宿主回退与跨进程
+  账本边界。
+- **`Agent.wake()` 与 `dsh-session-stats` 核对（#2314）**：0.4.0 的 `Agent.wake()` 消费已在
+  inbox 中的输入（不插入新消息）；`cancel({ kind: 'user' }, { keepInbox: true })` 只中止当前
+  回合并把队列留在 inbox，回合收敛转 idle 后不会自动续跑（`wakeRequested` 默认 false），
+  官方 Web 用队列“继续”动作显式调用 `wake()`。TUI 的 `channel.cancel()`（Ctrl+C/普通中断）
+  保留队列：`backend/session.ts` 不在 `agent/status: 'idle'` 上唤醒（否则 `preStep` 失败会
+  死循环、准备阶段取消会重跑提示词、LLM 报错会续发排队项，并因同步重入打乱下游状态事件
+  顺序），只在 `dsh.cancel('user')` 且未 disposed、`agent.status === 'running'`（上游
+  `idle` 与 `maintenance` 压缩态均返回 `idle`）且本会话确有排队消息（`pending` 非空）时，
+  形状探测 `typeof agent.wake === 'function'` 后同步调用 `wake()`，利用上游
+  `wakeRequested` 锁存在当前回合收敛后有序续跑（`running → idle → running → idle`）；
+  idle/maintenance 停放态（含 LLM 错误、外部 keepInbox 暂停）调用 cancel 不唤醒；
+  无排队消息时保持 idle 停放（准备阶段取消不重跑被取消提示词；Esc 停机 dock 先经
+  `pendingRetraction.interrupt` 撤回自身 id 再 keepInbox 取消，inbox 为空所以不唤醒，停靠
+  消息只在空输入 ⏎/点击时发送一次）。外部 `keepInbox` 取消（插件钩子、混合 profile 的 Web
+  停止、`wakeup: false` 的 `inject()`）按上游设计保持 idle 停放直到显式唤醒，TUI 不越权
+  自动重放。旧宿主无 `wake()` 保持惰性。`verify-agent-wake.ts` 在真实 0.4.0 AgentLoop 上
+  覆盖：真实 `wake()` 存在、外部 keepInbox 取消停放与显式 `wake()` 恢复、普通用户取消保留
+  队列恰好续跑一次且下游 `agent/status` 顺序为 `running, idle, running, idle`、`preStep`
+  抛错只执行一次不死循环、`preStep` 挂起时无排队消息取消不重跑被取消提示词、LLM 报错后
+  排队 Q2 不自动续发且空闲 `dsh.cancel('user')`/`channel.cancel()` 不唤醒停放队列、
+  channel 级 dock 撤回、真实 PromptInput+Channel 的 Esc 停靠/不自动重放/空输入 ⏎ 恰好交付
+  一次、假旧宿主无 `wake()` 不抛错与 disposed 不唤醒。
+  `dsh-session-stats` 属 web-app bundle，不在 `dsh-base`（TUI-only profile 不挂载），其
+  `sessionStats` 投影是整会话口径（`turns`/`steps` 由 `step/end` 计数、`decodeTokens`/
+  `decodeMs` 与 `ttftMs`/`llmMs`/`toolMs` 汇总整段日志供 Web 对话框）；TUI 当前
+  `StatusMetrics.ts`/`channel/projection.ts` 按轮统计 TPS（首 token→assistant/message，
+  未报 usage 时用估算并在真实 usage 到达时替换），无轮数/步数/TTFT/工具耗时展示，首步前不
+  显示速度。真实 0.4.0 `sessionStats` 探针同一事件集得到整会话 2 turns / 3 steps / 450 tps，
+  TUI 按轮折叠为 turn1 500 tps、turn2 375 tps。本轮不做 UI 口径改造（且 TUI profile 无该
+  投影，展示轮数/步数需另挂插件与产品设计），记为独立跟进项：如需与 Web 对齐，需决定在
+  TUI profile/宿主可选挂载 `sessionStats`，或在 TUI 折叠整会话统计并设计状态栏展示。
 - **其余**：pi-ai 1.11.0 模型目录增删由宿主 catalog 透传；`dsh-progress-updates`、
-  压缩阈值、PTC `scoped-repl`、`ctx.sessionSearch`、`dsh-auxiliary-model` 等宿主能力由
-  后续 PR 接入；`dsh-session-persistence-sqlite` 仅进入宿主依赖闭包，与
+  压缩阈值、PTC `scoped-repl` 等宿主能力由后续 PR 接入（`dsh-auxiliary-model` 已由
+  PR 3 接入，见上）；
+  `dsh-session-persistence-sqlite` 仅进入宿主依赖闭包，与
   `vendor/sqlite-island` 的 `0.1.1-rc.2` 选择器互不冲突。
 
 ## 0.3.0-rc.5

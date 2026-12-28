@@ -341,7 +341,14 @@ While the model is working, three paths have different placement:
   - `Ctrl+Enter` (with a draft) interrupts the turn and sends the held messages together
     with the draft right away.
   - When a turn ends normally, queued messages still flow into the next turn;
-    `Ctrl+C` keeps the queue.
+    `Ctrl+C` keeps the queue. On DSH 0.4+, a plain interrupt preserves the queue
+    through `cancel({ keepInbox: true })`; only when a running turn is being
+    interrupted with a queued message kept does the shape-probed
+    `Agent.wake()` resume it in order once the aborted turn converges. With no
+    queued message, an idle/maintenance cancel, a cancelled pre-step prompt,
+    an external `keepInbox` cancel (a plugin hook or a Web stop in a mixed
+    profile), or the `Esc` stop dock, nothing is replayed automatically (the
+    `Esc` dock withdraws its own queued messages first).
   - On `Esc`, only messages the backend confirmed as withdrawn are held. With an older
     Claude CLI that cannot withdraw them, or when the withdrawal request fails,
     the backend still runs them next turn; dsh-TUI stops holding them, says so,
@@ -391,7 +398,7 @@ brings it back.
 | --- | --- |
 | `←` `→` | Choose the column that owns the keyboard (rail / sessions), preserving the selected session in the same workspace; exactly one `❯` is on screen |
 | `↑` `↓` / `PgUp` `PgDn` / wheel | Move in the rail; move in the session list (row 0 is the new-session card) |
-| Type | Filter the selected workspace's sessions live (title, directory, branch, model) |
+| Type | Filter the selected workspace's sessions live (title, directory, branch, model); DSH 0.4+ hosts also run workspace full-text search (title, prompt, reply, thinking, tool calls/results) and show field tags + highlighted snippets on matching rows |
 | `Enter` | Sessions: enter the row under the cursor (row 0 = start a session in this workspace). Rail: open that workspace's action menu |
 | `Ctrl+Enter` | Start a session in the workspace under the cursor (either column) |
 | `Ctrl+N` | Start a session in the workspace under the cursor |
@@ -403,6 +410,14 @@ brings it back.
 Each workspace starts on its most recent visible session, or the new-session card if it has no matches. Changing columns or moving the mouse into the list preserves the current selection. Changing workspace chooses that workspace's newest session; returning chooses the newest again, without remembering past selections per workspace. Until you choose a list row, partial results, complete reads, and later refreshes keep following the newest visible session. After you select a session or the new-session card, refreshes preserve that choice.
 
 The native cursor follows the last-used region, as in the model picker: workspace navigation parks it on the workspace row, session navigation on the session row or new-session card, and typing or clicking the filter on its text caret. Row carets hide after 0.5 seconds at rest; the search caret stays visible. Animation and trail effects come from your terminal settings. Narrow layouts keep the caret on a visible target when the workspace rail is hidden. Arrow and Enter actions keep the same meaning while filtering.
+
+Workspace full-text search (DSH 0.4+ hosts):
+
+- Runs only while a **registered workspace** is selected and the query is non-empty; it waits for a ~150 ms input pause and scopes every request to that workspace's main directory (the same `cwd` rule `/resume` groups by). It never searches across workspaces or globally and adds no field-filter switch.
+- Requests title, prompt, reply, thinking, tool calls and tool results by default (which fields the host actually indexes is up to its `session-search` configuration). Matching rows swap their secondary line for a localized field tag (`[Reply]`, `[Thinking]`, `[Tool]`, …) and a highlighted, display-width-clipped snippet centred on the first match.
+- The local metadata filter stays instant; body-only matches supplement the workspace history under the same visibility rules (no subagents, fork ancestors, archived or empty sessions) and cross-process occupancy guard (a session held by another terminal stays red and cannot be entered).
+- While the first index builds, a light `Searching…` / `Indexing…` indicator appears beside the filter; when the host reports that indexing is still running, the query repeats automatically with backoff (2 s doubling to a 30 s cap) and merges newly found hits. The UI stops after at most 5 retries (a TUI-side bounded budget) and clears the indicator once indexing completes or settles. When the budget is spent, automatic refresh stops, merged hits stay visible, and the filter shows `Indexing incomplete — refine to refresh` instead of a permanent `Indexing…`; editing the query, switching workspaces, or pressing `Esc` starts a fresh query and clears that state. An index failure shows the controlled error there while the local filter keeps working. When matches exceed the provider result cap, a hint asks to narrow the query.
+- Typing a new query, switching workspace, or clearing the query with `Esc` aborts the in-flight request, and stale results never land in the new query or workspace. Unregistered "History only" groups, Claude/Codex/ACP backends, and legacy DSH hosts without `sessionSearch` keep local metadata filtering and never start a content search.
 
 The right side of the title row is the **source strip**: `DSH │ Claude Code  Codex …`.
 
@@ -642,6 +657,9 @@ sessions.
 ### Workspaces
 
 - `/workspace resume` opens the workspace picker.
+- `/workspace dirs` prints the current workspace's ordered folders and availability.
+- `/workspace add-dir <path>` appends an additional folder (applies from the next turn).
+- `/workspace remove-dir <path>` removes an additional folder; the main folder (and last remaining folder) is refused with a hint to make another folder main first (applies from the next turn).
 - `/workspace rename <name>` renames the current workspace.
 - `/workspace open <target>` opens a workspace and starts a fresh session.
 - `/resume` and `/rename` continue to switch sessions within the current workspace and rename the current session.
@@ -655,6 +673,7 @@ After `/workspace `, the completion menu includes both built-in and plugin-contr
 - Plugin aliases participate in matching as well.
 
 The launcher accepts the same target, for example `dsh-tui .`, `dsh-tui ../project`, or `dsh-tui file:///path/to/project`.
+It also accepts multiple folders: `dsh-tui path1 path2 ... [prompt]` makes `path1` the main folder and syncs the workspace's folders to exactly `[path1, path2, ...]`; a single folder or no folder keeps stored additional folders. Folder arguments must be existing directories: tokens that are absolute, start with `~/`, `./`, or `../`, or contain `/` or `\` without whitespace are treated as explicit paths and explicit missing/non-directory paths are rejected before launch; any other token that is not an existing directory — including a phrase with whitespace such as `"fix src/index.ts"` — starts the prompt, and everything after `--` is literal prompt text. On legacy hosts or non-DSH backends `path1` still opens as the working folder and ignored additional folders are reported without blocking startup.
 
 - Without any workspace plugin installed, local paths, `!command`, and all normal TUI session flows remain available.
 
@@ -836,10 +855,13 @@ The command menu merges local commands with the DSH command registry. Type `/` t
 - `/recap` — session recap: apply the suggested title in one key; `/settings` can enable an
   auto-summary on session open, on by default — a divider + `Recap:` line appears at the
   bottom of the transcript when resuming, and bows out once you send a new message.
-- `/workspace resume|rename|open`.
+- `/workspace resume|dirs|add-dir|remove-dir|rename|open`.
 - `/clear`, `/compact`, `/export`, `/copy [N]` (copy the Nth-latest assistant reply), `/btw`.
 - `/trace` — trajectory scene, also `Ctrl+T`.
 - `/rewind` — time travel, same as double-`Esc` on an empty input.
+- `/team` — inspect or toggle Agent Teams for this root session; on DSH 0.4+ hosts
+  exposing the `agent-team` settings namespace it also saves
+  `agent-team.defaultEnabled` so new sessions inherit the state.
 - `/tree` — session family tree: every fork branch stitched together; hover previews a node,
   click opens a rewind / fork-here / adopt-branch menu.
 - `/fork` — copy the current session into a resumable twin; the original is untouched.
@@ -847,7 +869,7 @@ The command menu merges local commands with the DSH command registry. Type `/` t
 **Status**
 
 - `/context`, `/status`, `/cost`, `/balance` — official DeepSeek balance: summary row + hover details, click to refresh.
-- `/config`, `/doctor`, `/init`, `/agents`, `/jobs` — background jobs panel: status/elapsed/exit code, `k` kills; with the split layout on and the terminal wide enough it opens as a right-column panel instead (narrow terminals and inline mode keep the full-screen panel).
+- `/config`, `/doctor`, `/init`, `/agents`, `/jobs` — background jobs panel: status/elapsed/exit code, `k` kills; job cards and panel titles prefer the job's human-readable `description` with the raw command in the expanded detail or secondary line (blank/missing falls back to the label), and foreground `attached` jobs stay out of the roster/cards until promoted; with the split layout on and the terminal wide enough it opens as a right-column panel instead (narrow terminals and inline mode keep the full-screen panel).
 - `/settings`.
 
 **Model and display**

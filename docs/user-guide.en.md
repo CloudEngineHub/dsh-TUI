@@ -116,7 +116,7 @@ dsh-tui
 | `Ctrl+Enter` (⌘Enter) | interrupt the current turn and send the input now |
 | `Shift+Enter` / `Ctrl+J` | newline (`Option+Enter` is the mac Terminal.app fallback) |
 | `Alt+Up` | bring the last unhandled message back to the input for editing (no interrupt) |
-| `Esc` (working + pending) | interrupt the turn and re-send the pending message now |
+| `Esc` (working + pending) | interrupt the turn and hold the queued messages in the stop dock (no automatic re-send; empty-draft ⏎ sends, ↑ selects one to edit, see §2.4) |
 | `/btw …` while working | Enter runs it directly (side question never interrupts the main turn) |
 
 While a turn is running, the `/` overlay groups commands by their impact on the current conversation: the harmless ones stay on top in their normal style, while commands that are gated, interrupt or replace the conversation, or steer into it sink to the bottom in the theme's grey (`subtle`), with no extra header row. The grey region never blocks use — the gate still gates and the steer still steers. Only two kinds of input steer into the running turn: text that is not a command, and a **direct skill gesture** (`/skill-name …`), which the overlay groups as steering as well.
@@ -139,6 +139,7 @@ While a turn is running, the `/` overlay groups commands by their impact on the 
 |---|---|
 | `Ctrl+R` (⌘R) | history search (current project only); press again or `↓` for next match; `Enter` fills the input |
 | `/` (transcript) | full-transcript search; `n` / `N` jump (only in Ctrl+O expanded state) |
+| Session manager typing | full-text search of the current workspace's history (DSH 0.4+; title/prompt/reply/thinking/tool calls & results, highlighted snippets; current workspace only) |
 
 ### 2.4 Input editing
 
@@ -210,6 +211,8 @@ Unrecognized keys are ignored, `Esc` does nothing, clear with `Ctrl+C`/`dd`.
 
 - Layout: left workspace column, right session column; ≥84 columns side-by-side, narrower hides the workspace column.
 - Switch column `←/→`; move `↑/↓`/`PgUp`/`PgDn`; **typing = live filter** (by title/dir/branch/model).
+- Full-text search (DSH 0.4+): with a registered workspace selected, a non-empty query waits ~150 ms and searches that workspace's history (title, prompt, reply, thinking, tool calls and results, as indexed by the host; current workspace only, never global). Matching rows show a field tag and highlighted snippet, and body-only matches supplement the list under the same visibility and occupancy rules. A light `Searching…` / `Indexing…` indicator appears beside the filter while the first index builds and repeats the query with backoff to merge newly indexed hits (at most 5 retries from the UI) until it completes or settles; once the budget is spent it shows `Indexing incomplete — refine to refresh` while keeping merged hits, and editing the query, switching workspaces, or pressing `Esc` starts a fresh query and clears it. Failures show a controlled error, and a hint asks to narrow the query when matches exceed the cap. Changing the query, switching workspaces, or pressing `Esc` cancels in-flight work and retries. Legacy hosts, non-DSH backends and unregistered groups keep local filtering.
+- Multi-folder workspaces (DSH 0.4+): the rail merges registrations that share a main folder into the first registry entry; sessions stay grouped by their own `cwd` and each session appears once (a historical session whose own `cwd` is a workspace's additional folder appears only in its `History only` row, never merged or duplicated under the main workspace). A row with additional folders shows `+N`, and `⚠` when a stored folder is unavailable. Pick **Manage folders** from the workspace menu to edit the ordered list: `[Main folder]` marks the first row and `[Unavailable]` a missing folder; `a` adds a folder (`~` and relative paths resolve against the **current staged main folder**), `d`/`Delete` removes a non-main folder, `m` makes the focused additional folder the main one (**new sessions only — existing sessions stay put**), `Enter` saves and `Esc` backs out. A failed save (missing or duplicate folder) keeps the editor and your edits open with the error shown inline.
 - Enter `Enter` (row 0 = new session in that workspace); new `Ctrl+Enter`/`Ctrl+N`; stop background session `Ctrl+X`.
 - `Ctrl+L` reload · `Enter` on the rail opens the action menu · `Esc` close hint → clear filter → leave.
 - Source tabs: when Claude Code / Codex / Grok Build / zcode have conversations on this machine, tabs appear on the right of the title row; switch with `Tab`/`Shift+Tab` or a click.
@@ -221,7 +224,7 @@ Switching sessions just parks the current one — the running turn keeps going.
 A session taken by another terminal shows red with `占用 pid <pid>`
 and can't be entered; it recovers after that terminal exits.
 Fixed items live in `~/.dsh-tui/session-pins.json`.
-The workspace menu has four items: edit / new here / rename / remove from list (**removes the entry only**, directory and session log stay).
+The workspace menu has four items — edit / new here / rename / remove from list (**removes the entry only**, directory and session log stay) — plus **Manage folders** when the host exposes DSH 0.4+ workspace environments.
 After removal, a directory with past sessions remains in the rail as "History only"; the heading counts registrations and history directories separately, and a success notice confirms the removal.
 A "History only" row offers edit and new here; rename and remove apply only to registered workspaces.
 
@@ -379,8 +382,8 @@ The command menu = built-in commands (aliases included) + DSH registry commands 
 | `/kernel` | none | kernel picker: switch between DSH, Codex and the experimental Claude backend; remembers the pick and restarts into a new session (rejected mid-turn); see [Claude backend](claude-backend.en.md) |
 | `/dsh` / `/codex` / `/claude` | none | directly choose the named kernel through the same checks and restart flow as `/kernel`; the current kernel does not restart, a running turn blocks switching, and missing Claude opens the install wizard |
 | `/rename` | `<新名称>` | rename the current session (no arg shows the current title and usage) |
-| `/recap` | none | recent-activity summary (one line) + suggested title; press `a` or click to apply the title. With `dsh-tui.recapOnOpen` (default on), opening/resuming a session auto-shows a divider + `回顾：` summary line at the bottom; hover to view actions, click to expand, gone after the next message |
-| `/workspace` | `resume` / `rename <名称>` / `open <路径或URI>` | manage workspaces; `open` accepts an absolute path, file URI, or plugin scheme |
+| `/recap` | none | recent-activity summary (one line) + suggested title; press `a` or click to apply the title. With `dsh-tui.recapOnOpen` (default on), opening/resuming a session auto-shows a divider + `回顾：` summary line at the bottom; hover to view actions, click to expand, gone after the next message. Model and reasoning effort can be set independently under `/settings → Auxiliary models` (DSH) |
+| `/workspace` | `resume` / `dirs` / `add-dir <path>` / `remove-dir <path>` / `rename <name>` / `open <path-or-URI>` | manage workspaces and their folders; `add-dir` / `remove-dir` take effect on the next turn (`remove-dir` refuses the main folder — make another folder main in **Manage folders** first); `open` accepts an absolute path, file URI, or plugin scheme |
 | `/clear` | none | clear the current session view (reset expand/selection state) |
 | `/compact` | none | compact session history (prompts when nothing to compact) |
 | `/export` | none | export the session as Markdown to the project the session opened in (an Agent `working_directory` cd does not move it) |
@@ -403,8 +406,8 @@ The command menu = built-in commands (aliases included) + DSH registry commands 
 | `/migrate` | `[agent] [--dry-run]` | import conversation history from other coding agents (claude-code/codex/omp/zcode/grok-build); runs in a child process — see [Session migration](migrate.en.md) |
 | `/init` | none | create `AGENTS.md` in the working directory (created / exists / failed) |
 | `/agents` | none | subagent list for this session |
-| `/team` | `status` (default) \| `on` \| `off [force]` | Agent Teams: `/team` (or `/team status`) reports the session's saved selection, the service and this session's subagents; `/team on` / `/team off` save the Team selection for this root session and its whole subagent tree (it survives restarts). Switching off neither stops subagents nor deletes tasks; while subagents are still running, `off` asks first — confirm with `/team off force`. On an older host (`0.2.2-rc.1` and earlier) the switch stays `/plugin enable\|disable @deepseek-ai/dsh-experimental-agent-team-profile`, and `/team` only reports plus points there |
-| `/jobs` | none | background-task panel: status/runtime/exit-code tracking, `↑/↓` select, `k` stop; while open, `Esc` **closes only the panel** and won't interrupt the turn (close the panel first, then `Ctrl+C`) |
+| `/team` | `status` (default) \| `on` \| `off [force]` | Agent Teams: `/team` (or `/team status`) reports the session's saved selection, the service and this session's subagents; `/team on` / `/team off` save the Team selection for this root session and its whole subagent tree (it survives restarts). Switching off neither stops subagents nor deletes tasks; while subagents are still running, `off` asks first — confirm with `/team off force`. On DSH 0.4+ hosts exposing the `agent-team` settings namespace, `/team on` / `/team off` also saves `agent-team.defaultEnabled` and the report notes that new sessions will inherit this state; a failed save only warns and leaves the current session's switch in effect. On an older host (`0.2.2-rc.1` and earlier) the switch stays `/plugin enable\|disable @deepseek-ai/dsh-experimental-agent-team-profile`, and `/team` only reports plus points there |
+| `/jobs` | none | background-task panel: status/runtime/exit-code tracking, `↑/↓` select, `k` stop; while open, `Esc` **closes only the panel** and won't interrupt the turn (close the panel first, then `Ctrl+C`); job cards, panel titles, the status-line hover summary and completion notifications prefer the job's human-readable `description` with the raw command in the expanded detail or secondary line (blank or missing falls back to the label), and foreground `attached` jobs stay out of the roster and transcript cards until promoted |
 | `/settings` | none | open the plugin settings editor (namespace read/edit) |
 | `/setup` | none | re-run the first-run guide (accounts & models / language+theme / model+workspace / shortcuts) — same screen as the very first launch |
 | `/help` | none | shortcut + command help menu (`?` entry) |
@@ -484,6 +487,14 @@ different backend, refuses with a clear error and exit code 1 — no silent cold
 session (safe mode's "retry normal startup" degrades to a warning plus a cold start, see the
 [README](../README.md)).
 
+Permanent deletion on DSH 0.4+ goes through the host's `workspaceRegistry.deleteSession`: it
+cascades subagent/side sessions, asks `workspace/session-stop` to stop and release live handles
+this process holds for the targets, and after success (and whenever the host announces
+`workspace/session-deleted`) clears local listing cache, MRU, agent-view ledger and resume
+target for every deleted session; occupancy/origin/release-timeout/unsupported/storage failures
+surface an explicit notice without deleting local state. Older hosts (≤0.3.0) keep the local
+`deleteSessionLog` fallback.
+
 ### 4.2 Time-travel rewind (double-press Esc)
 
 **Double-press `Esc` on empty input** (or `/rewind`) opens the rewind selector:
@@ -502,7 +513,7 @@ Keys are in §2.1:
 - `Ctrl+Enter` = **interrupt** (interrupt and send)
 - `Alt+Up` bring the last unhandled message back
 - `↑` recalling a message that is still queued also withdraws that queued entry (same as `Alt+Up`, so the same text is not sent twice); once the running turn claimed it, only a notice appears
-- `Esc` (with pending) interrupt and re-send
+- `Esc` (with pending) interrupt and hold the queue in the stop dock (no automatic re-send; empty-draft ⏎ sends, ↑ selects one to edit)
 - `/btw …` side question never interrupts the main turn
 
 ### 4.4 Side question /btw
@@ -559,9 +570,9 @@ Keys are in §2.7. Key points:
 
 - `/mcp`: lists `mcp__服务器__工具` grouped by server;
   shows a `cordis.patch.yml` snippet when unconfigured.
-- `/workspace`: `resume` / `rename <名>` / `open <路径|file:// URI>`
-  (open and start a new session).
-- `dsh-tui <路径>` also accepts a workspace target.
+- `/workspace`: `resume` / `dirs` / `add-dir <path>` / `remove-dir <path>` / `rename <name>` / `open <path|file:// URI>`
+  (open and start a new session; folder changes apply from the next turn and need DSH 0.4+ workspace environments).
+- `dsh-tui <path>` also accepts a workspace target; `dsh-tui path1 path2 ... [prompt]` makes `path1` the main folder and syncs the workspace to exactly `[path1, path2, ...]` (a single path or no path keeps stored additional folders). Folder arguments must be existing directories: tokens that are absolute, start with `~/`, `./`, or `../`, or contain `/` or `\` without whitespace are treated as explicit paths and explicit missing/non-directory paths are rejected before launch; any other token that is not an existing directory — including a phrase with whitespace such as `"fix src/index.ts"` — starts the prompt, and everything after `--` is literal prompt text.
 - `/doctor` check: Node/platform, API key, model routing, cwd, context window, session storage, plugin host.
 - `/provider` interactive wizard to manage model providers: add / edit / delete. Focus a model and press `Tab` to edit its context window, max output tokens, reasoning efforts, and image input; `Enter` saves to the provider draft, and cancelling the outer wizard leaves it unwritten.
   - The standard profile's built-in OAuth module offers **subscription sign-in** (ChatGPT/Codex / Claude / Grok; OpenAI direct / Meta Muse on newer pi-ai, no API key); `/auth login <provider>` also signs in, and `/auth logout <provider>` removes the stored OAuth credential.
@@ -659,7 +670,7 @@ speed **≥50 green / ≥20 yellow / <20 red**.
 
 `/settings` opens the plugin settings editor; **changes save automatically**, `Esc` exits directly.
 On 0.1.7 the dsh-tui block writes to the active profile's `cordis.patch.yml`; older hosts use the settings.yaml user layer. Most settings apply live; fullscreen and image-preview need `/restart`.
-Common items below, full list on the /settings screen. Most topics (**Appearance**, **Splash**, **Conversation**, **Rendering**) lay their fields right on the root page under small headers — no subpage round-trip to tweak them; only the genuinely block-like domains — **Formula**, **Status bar**, **Side panel**, **Shortcuts** — keep a subpage behind one root-page row:
+Common items below, full list on the /settings screen. Most topics (**Appearance**, **Splash**, **Conversation**, **Rendering**) lay their fields right on the root page under small headers — no subpage round-trip to tweak them; only the genuinely block-like domains — **Formula**, **Status bar**, **Side panel**, **Shortcuts** — keep a subpage behind one root-page row; DSH sessions also get a dedicated **Auxiliary models** page (reachable with Tab; see below):
 
 | Field | Notes |
 |---|---|
@@ -707,6 +718,16 @@ Common items below, full list on the /settings screen. Most topics (**Appearance
 **Notification delivery**: on terminals that support OSC 777/9, the title and body together stay within a 2048-byte sequence budget that includes protocol overhead, truncating on whole graphemes; with no reply only the title is shown, and BEL only rings. On local Windows, `auto` resolves to a native toast (`windows`): the first toast registers that user's AppUserModelID (AUMID) under HKCU, and the toast appears about 3 seconds after the task ends (the PowerShell cold start that buys the no-extra-install route); if that AppUserModelID cannot be written, delivery falls back to the bell instead of going silent. On local Windows, an enabled, active external DSH notification plugin takes over completions, approvals and questions; a plan review never yields. An explicit `osc9` puts the title before the body, as iTerm2/Warp do; SSH sessions keep the attached terminal's notification protocol in `auto`, and an explicit `windows` still selects the host's native transport. Replay, cancellation and failures do not notify; inline and fullscreen both work.
 
 **Jump back (`jumpBack`)**: off by default on Windows; it needs the native toast path (`notificationMethod` = `windows`, which `auto` picks on local Windows). With it on, the pane title ends with `[dsh-tui:<16 hex>]`, one marker for the life of the process; switching it off removes the suffix at once. While it is on, this process refreshes `~/.dsh-tui/notify/jumpback/<session>.json` (`schemaVersion: 1`, `marker`, `pid`, `startedAt`) when the setting is turned on and before each notification it sends, and the first toast that can promise a jump registers the per-user protocol handler (`URL Protocol` plus `shell\open\command`) under `HKCU\Software\Classes\dsh-tui`; a normal exit removes the file, and removes the key once no other live instance still needs it. Only a pre-send probe that finds exactly one target — one pane, one tab title, or one VS Code window — puts an activation URI on the toast; clicking it re-runs the checks for that host: five in Windows Terminal (same pane, keyboard focus, marker still in the title, foreground window, not minimized) and three for a VS Code window (foreground window, not minimized, still owned by the host process resolved at click time) — and refuses rather than jumping anywhere else when any of them fails. A click whose target has gone away changes nothing. Layouts and hosts that cannot be verified — a pane in an unselected tab that is not that tab's focused pane, profiles using `suppressApplicationTitle`, a VS Code session without exactly one candidate host window, or any host other than Windows Terminal and VS Code (pane-level jumps were tested on Windows Terminal 1.24) — get a plain toast. Multiple VS Code windows and windows on another virtual desktop are not covered. The probe adds about half a second before each toast; the first one after enabling can also wait for the helper to compile (a few seconds, once), and a machine whose in-box compiler keeps failing retries it at most every five minutes. External notification senders can read the same marker file and point their own toast at `dsh-tui:activate?m=<marker>`; the URI and file format are a read-only contract, and this release ships no plugin-side implementation.
+
+#### Auxiliary models page (DSH)
+
+A DSH session's `/settings` gains an **Auxiliary models** page (switch with `Tab`/`Shift+Tab` or click the tab):
+
+- **Shared auxiliary model** (DSH 0.4+): choose Automatic or a fixed route. Automatic walks the host's configured candidate order through the same catalog as the settings page and picks the first available model; the label shows the matched route (`Automatic (provider/model)`). When the host reports the primary fallback or a candidate provider listing fails (blocked), recap falls back to the current primary model and shows `Automatic (primary)` / `Automatic (unavailable; primary fallback)` with a catalog failure hint. Press `Enter` to type a custom `provider/model`. Reasoning choices follow the current effective model's tier catalog; changing the model atomically unsets the effort in the same save.
+- **Host task slots** (DSH 0.4+): session titles, timeline reports, translation, auto review, and active plugin-declared slots. The default follows the slot's declared `auxiliary`/`primary` source; a slot can also pin `auxiliary`, `primary`, or `provider/model`. Only slots whose settings namespace is served appear, and `history` / `fullAccess` / `sessionLog` slots show their data or permission notice. Changing a slot model atomically unsets its effort.
+- **Session recap** (Recap): applies to both manual `/recap` and auto recap on open (`recapOnOpen`); preferences live in `dsh-tui.recap.*` (`~/.dsh-tui/settings.json`) and take effect on the next recap. On DSH 0.4+, the default follows the shared auxiliary model with the target's lowest effort tier (the option shows the shared-resolution preview); on DSH ≤0.3.0 it defaults to the primary model, an unset effort follows the main session (labelled “Default (follows main session)”), and a fixed route switches to the target's lowest tier; only this card is shown, hiding `auxiliary` and host slots. `primary` or a custom `provider/model` may also be chosen; an explicit unsupported tier is rejected (the field turns invalid and blocks saving). With a cross-provider model, a recent-conversation excerpt is sent to that model.
+
+**Effect and boundaries**: model/effort edits save immediately without restarting. Shared auxiliary model and task slot edits go through the host settings service into the active profile configuration (the `cordis.patch.yml` user layer on DSH 0.4), while recap preferences live in `~/.dsh-tui/settings.json`; no new host patch rows are added. The `recapOnOpen` switch stays under General → Conversation. When recap resolves to `auxiliary` or an explicit `provider/model`, sampling is isolated from the main session (it never inherits the main session's reasoning effort, temperature, maxTokens or stop); on DSH ≤0.3.0 without an explicit recap effort, the original primary request path stays unchanged. Claude / Codex and other non-DSH backends do not mount this page and ignore DSH routes in `dsh-tui.recap`. See [Configuration](configuration.en.md#auxiliary-models-and-session-recap-dsh-04) for the full rules.
 
 Namespaces not declared as TUI blocks are listed read-only; edit the profile config by hand (`~/.dsh/settings.yaml` on older hosts).
 These settings are **not in /settings**, edit `$DSH_HOME/profiles/dsh-tui/cordis.patch.yml`:
@@ -773,7 +794,7 @@ When dsh exits unexpectedly, safe mode gives a **read-only** environment diagnos
 - `DSH_TUI_LANG`, `DSH_TUI_THEME`, `DSH_TUI_PRESET`, `DSH_TUI_PERSONA`
 - `DSH_TUI_DISABLE_MOUSE`, `DSH_TUI_DISABLE_TERMINAL_IMAGES`, `DSH_TUI_IMAGE_PROTOCOL`, `DSH_TUI_IMAGE_TEXT_FALLBACK`,
   `DSH_TUI_ACCESSIBILITY` (accessibility: no animation/graphics preview)
-- `DSH_TUI_RESUME_SESSION`, `DSH_TUI_WORKSPACE_TARGET`, `DSH_TUI_SESSION_ROOT`, `DSH_TUI_DEBUG`,
+- `DSH_TUI_RESUME_SESSION`, `DSH_TUI_WORKSPACE_TARGET`, `DSH_TUI_EXTRA_WORKSPACES`, `DSH_TUI_SESSION_ROOT`, `DSH_TUI_DEBUG`,
   `DSH_TUI_RENDER_LOG` (frame capture)
 - `DEEPSEEK_API_KEY`, `DEEPSEEK_BASE_URL`, `VISUAL`/`EDITOR` (`Ctrl+G` external editor),
   `DSH_PERMISSION_MODE`
