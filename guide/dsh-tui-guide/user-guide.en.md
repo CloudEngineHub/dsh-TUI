@@ -30,7 +30,7 @@ dsh-tui
 - `dsh-tui safe`: safe mode — read-only environment view, lists profile plugins, suggests fixes, and can create a clean rescue profile (see §5.5).
 - `dsh --profile dsh-tui`: manual launch, equivalent to `dsh-tui` (`/update` only works this way).
 - The `deepseek-official` route needs `DEEPSEEK_API_KEY`; on DSH 0.2.0-rc.1+ the standard profile can use the separate `deepseek-account` browser-authorization route. Other supported subscriptions use built-in OAuth sign-in. Run `/doctor` to check the environment.
-- Primary verified dsh engine version: `0.4.0-rc.1` (npm `next` tag; npm `latest` is the previous validated line `0.3.0-rc.5`; needs Node.js `^24.22.3 || >=26.13.1`; `0.2.2-rc.5` stays supported). See `ADAPTER.md` for compatibility lines; versions outside that list show a drift note and the command to align on the logo page.
+- Primary verified dsh engine version: `0.4.0-rc.2` (npm `next` tag; npm `latest` is the previous validated line `0.4.0-rc.1`; needs Node.js `^24.22.3 || >=26.13.1`; `0.2.2-rc.5` stays supported). See `ADAPTER.md` for compatibility lines; versions outside that list show a drift note and the command to align on the logo page.
 - If the logo page shows a ⚠ version-drift warning, align the dsh engine:
   `npm i -g @deepseek-ai/dsh@<版本>`
 
@@ -271,6 +271,8 @@ changes save automatically, `Esc` exits
 
 **Subagent panel (Ctrl+A)**
 `↑/↓` browse · `Enter` view details · `Esc` close; details page `←/→` page, `X` interrupts while running; subagents render as live card rows. The panel mirrors every child this session dispatched — `subagent`/`send_message` runs, continuable re-dispatches (each new run resets the row), and workflow/ralph members — and re-folds durable discovery facts from the session log on resume, so restarting no longer blanks it. Historical rows without live timing show a `⚪` state instead of a fake duration.
+
+The token reading on the card, in the Ctrl+A panel and in the Agent View workbench rail is the child's **whole-session total** (uncached input + output + cache read + cache write), rendered compact and lowercased (`10.8m tok`; the `tok` unit is never translated); only the detail page splits it into two rows — the cumulative total with its four buckets, and the last request (uncached input + output). A backend that reports only a single run total (Claude/Codex) has no per-request sample: that total shows in the cumulative field and the detail page has no separate last-request row. After a restart the total is backfilled from the local persisted stats and the last request from a bounded read of the tail of the child's log, both on demand; a reading that cannot be read shows `—` instead of a fabricated 0.
 
 **Double-press Esc time-travel (rewind)**
 List `↑/↓` + `Enter` to confirm · confirm page `Enter` rewind / `Esc` back · only `Esc` responds while a plugin decision is pending
